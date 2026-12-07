@@ -176,7 +176,10 @@ export interface AgentReference {
   scope: { taskId: string, branchId: string }
 }
 export interface AgentPublishedArtifact { id: string, name: string, mimeType: string, size: number }
+export type InvocationCapabilities = Pick<ExtensionContext, 'resources' | 'network' | 'inference' | 'storage' | 'window' | 'views' | 'placements' | 'notifications'>
+
 export interface AgentToolContext {
+  readonly capabilities: InvocationCapabilities
   readonly scope: Readonly<{ taskId: string, branchId: string, runId: string }>
   readonly artifacts: {
     /** Publish a private file to this task. Requires a write tool. Creates an independent workspace copy and a task output card. */
@@ -258,7 +261,7 @@ export interface ExtensionContext {
   readonly signal: AbortSignal
   readonly workers: WorkerApi
   readonly themes: ThemeApi
-  readonly extension: { readonly id: string, readonly version: string, readonly apiVersion: 1 | 2 | 3 | 4 }
+  readonly extension: { readonly id: string, readonly version: string, readonly apiVersion: 1 | 2 | 3 | 4 | 5, readonly executionScope: 'desktop' | 'service' }
   readonly events: EventSubscriber<ExtensionEvents>
   readonly configuration: {
     get: () => Promise<Record<string, SettingValue>>
@@ -272,7 +275,7 @@ export interface ExtensionContext {
     registerAction: (id: string, execute: (context: AgentActionContext) => AgentActionResult | Promise<AgentActionResult>) => Disposable
   }
   readonly subscriptions: { add: <T extends Disposable>(disposable: T) => T }
-  readonly commands: { register: (id: string, execute: (context: { resource: Resource | null, arguments: Json, invocation: CommandInvocation | null, taskCleanup?: LegacyTaskCleanupCommandApi }) => Json | void | Promise<Json | void>) => Disposable }
+  readonly commands: { register: (id: string, execute: (context: { signal: AbortSignal, capabilities: InvocationCapabilities, resource: Resource | null, arguments: Json, invocation: CommandInvocation | null, taskCleanup?: LegacyTaskCleanupCommandApi }) => Json | void | Promise<Json | void>) => Disposable }
   readonly placements: { show: (id: string, options?: string | PlacementOptions) => Promise<string>, hide: (id: string, options?: string | PlacementOptions) => Promise<string | null> }
   readonly window: { readonly styles: { set: (id: string, css: string) => Promise<void>, remove: (id: string) => Promise<void> } }
   readonly workbench: { readonly panes: readonly PaneSnapshot[], onPanesChange: (listener: (panes: readonly PaneSnapshot[]) => void) => Disposable }
@@ -429,6 +432,10 @@ export interface SettingsHeaderAction {
   readonly disabled?: boolean
   readonly progress?: number | null
 }
+export interface LegacyTaskCleanupPreview {
+  readonly total: number
+  readonly skipped: number
+}
 export interface LegacyTaskCleanupProgress {
   readonly phase: 'scanning' | 'confirming' | 'running' | 'completed' | 'cancelled' | 'failed'
   /** @description 完整扫描前为 null；不包含 skipped。 */
@@ -443,7 +450,7 @@ export interface LegacyTaskCleanupProgress {
 }
 export interface LegacyTaskCleanupCommandApi {
   run: (options: {
-    confirm: (preview: { total: number, skipped: number }, signal: AbortSignal) => boolean | Promise<boolean>
+    confirm: (preview: LegacyTaskCleanupPreview, signal: AbortSignal) => boolean | Promise<boolean>
     onProgress?: (progress: LegacyTaskCleanupProgress) => void
   }) => Promise<{
     /** @description completed 表示调用结束；成功与否以 summary.phase 为准。进入批次前的授权或不可用错误仍 reject。 */
@@ -489,7 +496,7 @@ export interface ViewContext {
   } | null
   readonly environment: ViewEnvironment
   onEnvironmentChange: (listener: (environment: ViewContext['environment']) => void) => Disposable
-  readonly apiVersion: 1 | 2 | 3 | 4
+  readonly apiVersion: 1 | 2 | 3 | 4 | 5
   readonly resource: Resource | null
   readonly state: Json
   readonly stateVersion: number
@@ -641,6 +648,8 @@ export interface InferenceHardware {
 export interface InferenceTiming { tokens: number, ms: number, tokensPerSecond?: number }
 export interface InferenceObservation {
   observedAt: number
+  modelId?: string
+  modelMetadata?: DiscoveredModelMetadata
   engine?: { name: 'llama.cpp', version?: string }
   backend?: { requested: 'cpu' | 'vulkan' | 'cuda' | 'metal' | 'unknown', observed: ('cpu' | 'vulkan' | 'cuda' | 'metal')[] }
   device?: { backend: 'cpu' | 'vulkan' | 'cuda' | 'metal', index: number }[]
@@ -691,7 +700,16 @@ export interface InferenceResourceProgress {
 export interface InferenceResourceEvents {
   'inference:resources:progress': { readonly id: string, readonly progress: InferenceResourceProgress }
 }
-export interface InferenceModel { id: string, title: string, capability: string, contextWindow: number, maxTokens: number, tools: boolean | 'auto', reasoning?: boolean | 'auto', catalogModels?: { providerId: string, modelId: string }[], input?: ('text' | 'image')[] }
+export interface DiscoveredModelMetadata {
+  type?: 'chat' | 'transcription' | 'speech' | 'image-generation'
+  name?: string
+  input?: ('text' | 'image' | 'pdf' | 'audio' | 'video')[]
+  toolCall?: boolean
+  reasoningOptions?: string[]
+  contextWindow?: number
+  maxTokens?: number
+}
+export interface InferenceModel { id: string, title: string, capability: string, contextWindow: number, maxTokens: number, tools: boolean | 'auto', reasoning?: boolean | 'auto', metadata?: DiscoveredModelMetadata, catalogModels?: { providerId: string, modelId: string }[], input?: ('text' | 'image')[] }
 export interface InferenceImageModel {
   id: string
   title: string
@@ -715,7 +733,7 @@ export interface InferenceBinding {
   configuration?: Record<string, Json>
 }
 export interface InferenceApi {
-  readonly capabilities: { readonly nativeRuntime: true, readonly runtimeIsolation: true, readonly chatImageInput: true, readonly chatToolMatching: true, readonly chatReasoning: true, readonly resumableDownloads: true }
+  readonly capabilities: { readonly nativeRuntime: true, readonly runtimeIsolation: true, readonly chatImageInput: true, readonly chatToolMatching: true, readonly chatReasoning: true, readonly chatModelMetadata: true, readonly resumableDownloads: true }
   environment: () => Promise<InferenceEnvironment>
   status: () => Promise<{ runtime: string, configured: boolean, platforms: string[], instances: { id: string | null, state: 'loading' | 'ready' | 'stopping' | 'stopped', active: number, pending: number, cancelling: number, observation?: InferenceObservation }[] }[]>
   stop: (input?: { runtime: string }) => Promise<void>

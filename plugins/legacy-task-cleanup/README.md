@@ -2,7 +2,7 @@
 
 清理旧版已移除任务的本地残留，不影响现有任务和外部文件。
 
-Lexora 官方可选插件；需手动安装，不随宿主默认安装。要求 Lexora 0.22.0 或更新的 0.x 版本（API 4），安装时按清单检查兼容性。
+Lexora 官方可选插件；需手动安装，不随宿主默认安装。本版要求 Lexora 0.23.0 或更新的 0.x 桌面版（API 5）。仍在使用 Lexora 0.22.x 时，可手动安装[插件 1.0.0](https://github.com/useLexora/plugins/releases/tag/legacy-task-cleanup-v1.0.0)。
 
 安装并启用后，在「插件」中找到本插件，点击卡片「… → 插件操作 → 清理任务残留…」。没有独立页面或侧栏导航，不需要选择 Space。
 
@@ -14,13 +14,13 @@ Lexora 官方可选插件；需手动安装，不随宿主默认安装。要求 
 
 确认后关闭面板或切换页面不取消已受理的核心作业。停用或卸载会撤销插件视图及后续访问，已受理的核心作业仍可能继续处理。结果未知时保留最后确认的计数，不自动重试。
 
-在本插件仓库根目录构建，`LEXORA_SOURCE` 指向包含此能力及开发依赖的 Lexora API 4 源码目录：
+在本插件仓库根目录构建，`LEXORA_SOURCE` 指向包含此能力及开发依赖的 Lexora API 5 源码目录：
 
 ```sh
 LEXORA_SOURCE=/path/to/Lexora
 node "$LEXORA_SOURCE/apps/buddy/extensions/tools.mjs" check plugins/legacy-task-cleanup
-node "$LEXORA_SOURCE/apps/buddy/extensions/tools.mjs" build plugins/legacy-task-cleanup dist/legacy-task-cleanup-1.0.0
-node "$LEXORA_SOURCE/apps/buddy/extensions/tools.mjs" pack dist/legacy-task-cleanup-1.0.0 dist/legacy-task-cleanup-1.0.0.lexora-extension
+node "$LEXORA_SOURCE/apps/buddy/extensions/tools.mjs" build plugins/legacy-task-cleanup dist/legacy-task-cleanup-1.0.3
+node "$LEXORA_SOURCE/apps/buddy/extensions/tools.mjs" pack dist/legacy-task-cleanup-1.0.3 dist/legacy-task-cleanup-1.0.3.lexora-extension
 ```
 
 在「插件 → 安装插件包」选择生成的安装包并审核清理权限。
