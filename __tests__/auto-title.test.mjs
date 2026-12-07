@@ -45,14 +45,14 @@ async function fixture({ stored = {}, version = manifest.dataVersion, updateOnGo
         return { text: await answer(request, preferences), model }
       }
       return execute({
-        cause: type === 'user' ? { type } : { type, data: { conversationId: t.id, branchId: 'branch', runId: `run-${messageId}`, messageId, triggeringMessageId: messageId } },
+        cause: { type, data: { conversationId: t.id, branchId: 'branch', runId: `run-${messageId}`, messageId, triggeringMessageId: messageId } },
         signal,
         task: {
           get: async () => ({ id: t.id, title: t.title, titleSource: t.titleSource }),
           messages: async () => { reads++; return structuredClone(texts) },
           rename: async ({ title }) => {
             writes.push({ id: t.id, title })
-            if (revision !== t.revision || (type !== 'user' && ['manual', 'legacy'].includes(t.titleSource)))
+            if (revision !== t.revision || ['manual', 'legacy'].includes(t.titleSource))
               return { applied: false }
             Object.assign(t, { title, titleSource: 'generated', revision: revision + 1 })
             return { applied: true }
@@ -67,6 +67,11 @@ async function fixture({ stored = {}, version = manifest.dataVersion, updateOnGo
 const created = 'task:created'
 const reply = 'task:reply:started'
 const completed = 'task:turn:completed'
+
+test('插件只声明后台命名事件，不提供任务菜单入口', () => {
+  assert.deepEqual(manifest.contributes.agent.actions.flatMap(action => action.triggers).sort(), [created, reply, completed].sort())
+  assert.ok(!manifest.contributes.menus?.some(menu => menu.target === 'task.actions'))
+})
 
 test('首次请求：等待问候，选最早的任务文本，不带其他用户文本、助手或现有标题；同输入不再评估', async () => {
   const f = await fixture({ updateOnGoalChange: true })
@@ -106,7 +111,7 @@ test('初始任务识别不依赖中文或长度；模型判为无目标后跨�
   assert.ok(!JSON.stringify(f.stored).includes(texts[0].text))
 })
 
-test('首次连续截断：两次调用后跨重载及十轮新输入不重放，其他任务和升级前数据保留，菜单可恢复', async () => {
+test('首次连续截断：两次调用后跨重载及十轮新输入不重放，其他任务和升级前数据保留', async () => {
   const f = await fixture({ stored: { pendingTasks: ['other', 'paused'], retained: { untouched: 7 } }, version: 1, updateOnGoalChange: true })
   const t = task('paused')
   const texts = [user('整理收据'), assistant('private-reply')]
@@ -125,9 +130,9 @@ test('首次连续截断：两次调用后跨重载及十轮新输入不重放�
   assert.equal(f.calls.length, 2)
   assert.equal(f.reads, 1)
   assert.equal(f.writes.length, 0)
-  assert.equal((await f.fire(t, 'user', { texts, answer: () => '整理收据与后续事项' })).status, 'completed')
-  assert.deepEqual(JSON.parse(f.calls[2].request.prompt).messages, texts)
-  assert.equal(t.title, '整理收据与后续事项')
+  assert.equal(t.title, 'original-paused')
+  const other = task('other')
+  assert.equal((await f.fire(other, reply, { texts: [user('整理发票')] })).status, 'completed')
 })
 
 test('仅截断触发一次提额，旧一参宿主仍接受同一模型；非截断、空和非法结果不得当作截断', async () => {
@@ -159,7 +164,7 @@ test('模型返回明显的执行计划时拒绝保存，不从答复猜标题�
   assert.equal(t.titleSource, 'fallback')
 })
 
-test('目标更新使用当前标题和有限对话；持续截断也暂停更新，手动同名确认后再恢复', async () => {
+test('目标更新使用当前标题和有限对话；连续截断后保留原标题并停止更新，不影响其他任务', async () => {
   const f = await fixture({ updateOnGoalChange: true })
   const t = task('update', 'generated')
   const texts = [user('翻译'), assistant('译文'), user('改为整理词汇')]
@@ -169,16 +174,16 @@ test('目标更新使用当前标题和有限对话；持续截断也暂停更�
   for (let i = 0; i < 10; i++)
     await f.fire(t, completed, { texts, messageId: `turn-${i}` })
   assert.equal(f.calls.length, 2)
-  await f.fire(t, 'user', { texts, answer: () => t.title })
   assert.equal(f.writes.length, 0)
-  await f.reload()
-  await f.fire(t, completed, { texts, messageId: 'renewed', answer: () => '整理词汇' })
-  assert.equal(t.title, '整理词汇')
-  await f.fire(t, completed, { texts, messageId: 'renewed' })
-  assert.equal(f.calls.length, 4)
+  assert.equal(t.title, 'original-update')
+  const other = task('other', 'generated')
+  await f.fire(other, completed, { texts, messageId: 'updated', answer: () => '整理词汇' })
+  assert.equal(other.title, '整理词汇')
+  await f.fire(other, completed, { texts, messageId: 'updated' })
+  assert.equal(f.calls.length, 3)
 })
 
-test('旧 fallback 不补做首次命名；自动不动手动/历史标题，只有显式 user 可以替换', async () => {
+test('旧 fallback 不补做首次命名；所有命名事件均保留手动和历史标题', async () => {
   const f = await fixture({ updateOnGoalChange: true })
   const texts = [user('优化查询')]
   await f.fire(task('old'), reply, { texts })
@@ -188,10 +193,10 @@ test('旧 fallback 不补做首次命名；自动不动手动/历史标题，只
     for (const type of [created, reply, completed])
       await f.fire(t, type, { texts })
     assert.equal(t.titleSource, source)
-    assert.equal((await f.fire(t, 'user', { texts })).status, 'completed')
-    assert.equal(t.titleSource, 'generated')
+    assert.equal(t.revision, 0)
   }
-  assert.equal(f.calls.length, 2)
+  assert.equal(f.calls.length, 0)
+  assert.equal(f.writes.length, 0)
 })
 
 test('并行重复事件只发一个请求；模型等待期间用户改名，宿主拒绝过期写入，插件不覆盖或重试', async () => {
@@ -225,7 +230,7 @@ test('旧调用取消后不再提额，也不影响新调用结果及其他任�
   const inflight = f.fire(t, reply, { texts, signal: controller.signal, answer: async () => { entered.resolve(); return result.promise } })
   await entered.promise
   controller.abort()
-  assert.equal((await f.fire(t, 'user', { texts })).status, 'completed')
+  assert.equal((await f.fire(t, reply, { texts, messageId: 'next' })).status, 'completed')
   result.reject(new Error('EXTENSION_MODEL_TRUNCATED'))
   await assert.rejects(inflight, { name: 'AbortError' })
   assert.deepEqual(f.calls.map(c => c.request.maxTokens), [1024, 1024])

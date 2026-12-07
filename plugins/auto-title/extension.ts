@@ -64,7 +64,7 @@ export async function activate(context: ExtensionContext) {
     const { cause, signal } = invocation
     const task = await invocation.task.get()
     signal.throwIfAborted()
-    if (cause.type !== 'user' && (task.titleSource === 'manual' || task.titleSource === 'legacy'))
+    if (task.titleSource === 'manual' || task.titleSource === 'legacy')
       return skipped('已保留现有标题')
     if (cause.type === 'task:created') {
       if (task.titleSource === 'fallback' && !pending.has(task.id)) {
@@ -80,12 +80,12 @@ export async function activate(context: ExtensionContext) {
       return skipped('已保留现有任务标题')
     if (cause.type === 'task:turn:completed' && (task.titleSource !== 'generated' || configuration.updateOnGoalChange !== true || pausedUpdates.has(task.id)))
       return skipped('已保留现有标题')
-    if (cause.type !== 'task:reply:started' && cause.type !== 'task:turn:completed' && cause.type !== 'user')
+    if (cause.type !== 'task:reply:started' && cause.type !== 'task:turn:completed')
       return skipped('无需命名')
 
-    const inputId = cause.type === 'task:reply:started' ? cause.data.messageId : cause.type === 'task:turn:completed' ? cause.data.triggeringMessageId : null
+    const inputId = cause.type === 'task:reply:started' ? cause.data.messageId : cause.data.triggeringMessageId
     const current = active.get(task.id)
-    if ((current && !current.aborted) || (inputId !== null && (lastInput.get(task.id) === inputId || waitingAfter.get(task.id) === inputId)))
+    if ((current && !current.aborted) || lastInput.get(task.id) === inputId || waitingAfter.get(task.id) === inputId)
       return skipped('已处理本次输入')
     active.set(task.id, signal)
     try {
@@ -103,23 +103,16 @@ export async function activate(context: ExtensionContext) {
       else {
         if (!inputs.some(message => hasTaskSignal(message.text)))
           return skipped('暂无可用于命名的任务内容')
-        if (cause.type === 'task:turn:completed') {
-          if (inputs.length < 2)
-            return skipped('暂无新的任务目标')
-          system += ' Return currentTitle unchanged unless the main goal has substantially changed.'
-          prompt = JSON.stringify({ currentTitle: task.title, messages })
-        }
-        else {
-          prompt = JSON.stringify({ messages })
-        }
+        if (inputs.length < 2)
+          return skipped('暂无新的任务目标')
+        system += ' Return currentTitle unchanged unless the main goal has substantially changed.'
+        prompt = JSON.stringify({ currentTitle: task.title, messages })
       }
-      if (inputId !== null) {
-        lastInput.delete(task.id)
-        const oldest = lastInput.keys().next().value
-        if (lastInput.size >= 1024 && oldest !== undefined)
-          lastInput.delete(oldest)
-        lastInput.set(task.id, inputId)
-      }
+      lastInput.delete(task.id)
+      const oldest = lastInput.keys().next().value
+      if (lastInput.size >= 1024 && oldest !== undefined)
+        lastInput.delete(oldest)
+      lastInput.set(task.id, inputId)
       const model = configuration.model && typeof configuration.model === 'object' ? configuration.model : null
       const generate = (maxTokens: number) => invocation.models.generateText({ model, maxTokens, prompt, system }, { reasoning: 'off' })
       let result
@@ -155,16 +148,12 @@ export async function activate(context: ExtensionContext) {
       }
       if (title.length > 80 || /[\p{Cc}\u2028\u2029]|<\/?think\b/iu.test(title) || progressReply.test(title))
         throw new Error('TITLE_INVALID')
-      if (title === task.title && task.titleSource === 'generated') {
-        if (cause.type === 'user' && pausedUpdates.delete(task.id))
-          await save()
+      if (title === task.title && task.titleSource === 'generated')
         return skipped('当前标题已符合任务内容')
-      }
       const saved = await invocation.task.rename({ title })
       if (!saved.applied)
         return skipped('标题已被修改，已保留最新标题')
-      const wasPending = forgetPending(task.id)
-      if (pausedUpdates.delete(task.id) || wasPending)
+      if (forgetPending(task.id))
         await save()
       return { status: 'completed', message: `标题已更新为「${title}」` }
     }

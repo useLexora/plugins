@@ -5,7 +5,7 @@
   "name": "标题自动生成",
   "author": "Lexora",
   "description": "根据首条有效输入自动生成任务标题，保留手动命名，也可随任务目标变化更新。",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "dataVersion": 2,
   "apiVersion": 3,
   "engines": {
@@ -43,7 +43,7 @@
           "group": "lexora.auto-title.naming",
           "type": "boolean",
           "title": "启用",
-          "description": "仅为启用后创建的新任务自动命名。遇到问候会等待任务内容；连续截断后停止自动尝试，可从任务菜单重新生成。",
+          "description": "仅为启用后创建的新任务自动命名。遇到问候会等待任务内容；连续截断后停止该任务的自动尝试。",
           "default": true,
           "order": 0
         },
@@ -86,12 +86,11 @@
       "actions": [
         {
           "id": "lexora.auto-title.generate",
-          "title": "重新生成标题",
+          "title": "自动生成标题",
           "triggers": [
             "task:created",
             "task:reply:started",
-            "task:turn:completed",
-            "user"
+            "task:turn:completed"
           ],
           "execution": "background"
         }
