@@ -236,10 +236,11 @@
         "description": "清理旧版已移除任务的本地残留，不影响现有任务和外部文件。",
         "categories": [],
         "tags": [],
-        "version": "1.0.0",
-        "apiVersion": 4,
+        "version": "1.0.3",
+        "apiVersion": 5,
+        "executionScope": "desktop",
         "engines": {
-          "lexora": ">=0.22.0 <1.0.0"
+          "lexora": ">=0.23.0 <1.0.0"
         },
         "format": "compiled",
         "entry": "main.js",
@@ -332,9 +333,9 @@
       },
       "repository": "https://github.com/useLexora/plugins",
       "artifact": {
-        "url": "https://github.com/useLexora/plugins/releases/download/legacy-task-cleanup-v1.0.0/legacy-task-cleanup-1.0.0.lexora-extension",
-        "sha256": "48ddfb4e0d9a7b5127ca3b189088ada5407dfd52123387ea99143df56c7ba9ad",
-        "size": 12261
+        "url": "https://github.com/useLexora/plugins/releases/download/legacy-task-cleanup-v1.0.3/legacy-task-cleanup-1.0.3.lexora-extension",
+        "sha256": "86aee1c6f330d2a9f9793f6ee66aebc33712887352543222f136702cda3009d9",
+        "size": 12345
       }
     },
     {
