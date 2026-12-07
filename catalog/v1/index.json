@@ -103,25 +103,32 @@
           "自动命名",
           "AI"
         ],
-        "version": "1.3.1",
+        "version": "1.4.0",
         "apiVersion": 3,
         "engines": {
-          "lexora": ">=0.12.0"
+          "lexora": ">=0.14.0"
         },
         "format": "compiled",
         "entry": "extension.js",
-        "dataVersion": 1,
+        "dataVersion": 2,
         "dependencies": {},
         "permissions": {
           "agent": true,
           "models": true,
           "tasks": "title",
-          "taskMessages": true
+          "taskMessages": true,
+          "windowEffects": false,
+          "controls": [],
+          "notifications": false,
+          "schedules": false,
+          "selectedResource": "none",
+          "selectedContent": false,
+          "localResources": false,
+          "resourceExport": false,
+          "themeManagement": false,
+          "network": []
         },
         "contributes": {
-          "skills": [],
-          "mcpConnectors": [],
-          "subagents": [],
           "iconThemes": [],
           "themes": [],
           "conditions": [
@@ -144,7 +151,8 @@
                 "triggers": [
                   "task:created",
                   "task:reply:started",
-                  "task:turn:completed"
+                  "task:turn:completed",
+                  "user"
                 ],
                 "execution": "background"
               }
@@ -166,7 +174,7 @@
                 "key": "enabled",
                 "group": "lexora.auto-title.naming",
                 "title": "启用",
-                "description": "仅对启用后创建的新任务，在主回复开始后后台命名；内容不足或失败时可在下次输入时重试。",
+                "description": "仅为启用后创建的新任务自动命名。遇到问候会等待任务内容；连续截断后停止自动尝试，可从任务菜单重新生成。",
                 "order": 0,
                 "type": "boolean",
                 "default": true
@@ -208,17 +216,15 @@
           "commands": [],
           "menus": [],
           "views": [],
-          "fileHandlers": [],
-          "launchers": [],
           "placements": []
         }
       },
       "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIj4KICA8cmVjdCB4PSIyIiB5PSIyIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHJ4PSIxNiIgZmlsbD0iI0U5RUVGOCIvPgogIDxyZWN0IHg9IjE0IiB5PSIxMyIgd2lkdGg9IjM0IiBoZWlnaHQ9IjQyIiByeD0iNiIgZmlsbD0iI0NBRDVFOSIvPgogIDxyZWN0IHg9IjEyIiB5PSIxMCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjQyIiByeD0iNiIgZmlsbD0iI0ZGRkRGOCIgc3Ryb2tlPSIjNDU2MThCIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8cmVjdCB4PSIxOSIgeT0iMTkiIHdpZHRoPSIyMCIgaGVpZ2h0PSI1IiByeD0iMi41IiBmaWxsPSIjNDU2MThCIi8+CiAgPHBhdGggZD0iTTIwIDMyaDE0TTIwIDM5aDkiIHN0cm9rZT0iI0E2QjZDRiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJtMzMgNDYgMi04IDE0LTE0YTMuNSAzLjUgMCAwIDEgNSA1TDQwIDQzbC03IDNaIiBmaWxsPSIjRUFCODZCIiBzdHJva2U9IiM3OTU4MzgiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Im00NiAyNyA1IDVNMzUgMzhsNSA1IiBzdHJva2U9IiM3OTU4MzgiIHN0cm9rZS13aWR0aD0iMiIvPgogIDxwYXRoIGQ9Im0zMyA0NiAyLTggNSA1LTcgM1oiIGZpbGw9IiNGRkZERjgiLz4KPC9zdmc+Cg==",
       "repository": "https://github.com/useLexora/plugins",
       "artifact": {
-        "url": "https://github.com/useLexora/plugins/releases/download/auto-title-v1.3.1/auto-title-1.3.1.lexora-extension",
-        "sha256": "9fbc88891ca2da68b4f3b16796a0ffa4ecc7423b49ae1145881def53e7ddf98e",
-        "size": 4765
+        "url": "https://github.com/useLexora/plugins/releases/download/auto-title-v1.4.0/auto-title-1.4.0.lexora-extension",
+        "sha256": "33d9a938bbd0c47a8cf3b289e3d031eddba88e2fe918485605ec81522d94d469",
+        "size": 6881
       }
     },
     {
