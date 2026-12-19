@@ -23,11 +23,13 @@
   gap: 8px;
   min-width: 0;
   flex-shrink: 0;
+  --availability-width: 110px;
 }
 
+.lm-discovery-search:lang(en) { --availability-width: 150px; }
 .lm-discovery-source { width: 174px; flex: none; }
 .lm-discovery-search-input { flex: 1; min-width: 0; }
-.lm-discovery-availability { width: 110px; flex: none; }
+.lm-discovery-availability { width: var(--availability-width); flex: none; }
 
 .lm-discovery-toolbar {
   display: flex;
@@ -48,6 +50,7 @@
 }
 
 .lm-discovery-sort { width: 132px; flex: none; }
+.lm-discovery-sort:lang(en) { width: 160px; }
 
 .lm-discovery-results {
   flex: 1;
@@ -267,7 +270,8 @@
 
 @media (max-width: 640px) {
   .lm-discovery-search { flex-wrap: wrap; }
-  .lm-discovery-source { width: calc(100% - 118px); }
+  .lm-discovery-source { width: calc(100% - var(--availability-width) - 8px); }
+  .lm-discovery-search-input:lang(en) { flex-basis: calc(100% - 90px); }
   .lm-discovery-availability { order: 1; }
   .lm-discovery-search-input { order: 2; flex-basis: calc(100% - 72px); }
   .lm-discovery-search > button:last-child { order: 3; }

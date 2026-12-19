@@ -5,7 +5,35 @@
   "name": "标题自动生成",
   "author": "Lexora",
   "description": "根据首条有效输入自动生成任务标题，保留手动命名，也可随任务目标变化更新。",
-  "version": "1.4.1",
+  "localizations": {
+    "en-US": {
+      "name": "Auto Task Titles",
+      "description": "Name tasks from the first meaningful message. Keep manual titles and optionally update automatic titles when the goal changes.",
+      "tags": [
+        "Task titles",
+        "Auto naming",
+        "AI"
+      ],
+      "settings": {
+        "lexora.auto-title.naming": {
+          "title": "Auto Task Titles"
+        },
+        "lexora.auto-title.enabled": {
+          "title": "Enable automatic titles",
+          "description": "Only new tasks get automatic titles. Greetings are skipped until you describe the task. Repeatedly truncated responses stop retries for that task."
+        },
+        "lexora.auto-title.model": {
+          "title": "Title generation model",
+          "description": "Leave blank to use the model selected for the task."
+        },
+        "lexora.auto-title.update-on-goal-change": {
+          "title": "Update titles when the goal changes",
+          "description": "Make one extra model call after each reply to check for a significant change in the task goal. Only automatic titles can change."
+        }
+      }
+    }
+  },
+  "version": "1.4.2",
   "dataVersion": 2,
   "apiVersion": 3,
   "engines": {

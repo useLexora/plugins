@@ -31,6 +31,7 @@ svg { flex-shrink: 0; }
 .page-content { width: 100%; min-width: 0; padding-inline: var(--page-padding); }
 .manager-tabs { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 16px; padding: 12px var(--page-padding); border-bottom: 1px solid var(--border); }
 .manager-tabs > .mantine-Tabs-root { min-width: 0; }
+.manager:lang(en) .manager-tabs { flex-wrap: wrap; }
 .manager-tabs .mantine-Tabs-list { flex-wrap: nowrap; gap: 4px; }
 .manager-tabs .mantine-Tabs-tab[data-active] { background: var(--accent-soft); color: var(--accent); }
 .manager-utilities:empty { display: none; }
@@ -70,6 +71,8 @@ svg { flex-shrink: 0; }
 .library-search { flex: 1; min-width: 160px; }
 .library-toolbar .model-select { width: 128px; flex-shrink: 0; }
 .library-toolbar > button { flex-shrink: 0; }
+.manager:lang(en) .library-toolbar { flex-wrap: wrap; }
+.manager:lang(en) .library-toolbar .model-select { width: 166px; }
 .library-results { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
 .library-empty, .catalog-feedback { display: flex; flex: 1; min-height: 0; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; padding: 36px 20px; text-align: center; overflow-y: auto; }
 .library-empty h3, .catalog-feedback h3 { font-size: 16px; font-weight: 600; }
@@ -90,6 +93,10 @@ svg { flex-shrink: 0; }
 .local-model-actions { text-align: right; }
 .local-model-action-group { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .local-model-actions button { max-width: 100%; }
+.manager:lang(en) .local-model-action-group { flex-wrap: wrap; }
+.manager:lang(en) .local-model-actions .mantine-Button-root { height: auto; min-height: var(--button-height); }
+.manager:lang(en) .local-model-actions .mantine-Button-label { white-space: normal; }
+.manager:lang(en) .local-model-kind, .manager:lang(en) .local-model-status { overflow-wrap: anywhere; }
 .model-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1.5; }
 .model-state::before { content: ''; flex: 0 0 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .model-state--ready, .ready-state, .is-ready { color: var(--success); }
@@ -250,6 +257,8 @@ svg { flex-shrink: 0; }
 @container (max-width: 420px) {
   .runtime-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .library-toolbar > button { margin-left: 0; }
+  .manager:lang(en) .local-model-actions { grid-column: 1 / -1; }
+  .manager:lang(en) .local-model-status { grid-column: 1 / -1; }
   .configuration-field { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .runtime-row { flex-wrap: wrap; gap: 8px; }
   .engine-backend-row { grid-template-columns: minmax(0, 1fr) auto; }

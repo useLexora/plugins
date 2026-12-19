@@ -1,3 +1,4 @@
+import { setUiLang } from '@genoffice/i18n'
 import { openPptx, savePptx, commitSaved, type OpenedPptx } from '../vendor/genoffice/packages/pptx-engine/src'
 import { OpentypeMetrics, HeuristicMetrics, type RunStyle, type FontMetricsProvider } from '../vendor/genoffice/packages/pptx-render/src'
 import { parse } from 'opentype.js'
@@ -157,6 +158,7 @@ async function dispatch(method: string, args: unknown[]) {
   return invoke(method, args)
 }
 self.onmessage = ({ data }) => {
+  if (data.language === 'zh' || data.language === 'en') { setUiLang(data.language); return }
   if (data.method === 'assistant-cancel') {
     const token = data.args?.[0]
     if (typeof token === 'string') cancelledAssistantCommands.add(token)

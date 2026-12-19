@@ -1,5 +1,6 @@
 import type { ViewContext } from './lexora'
 import { startOffice } from './office-controller'
+import { createOfficeLocale } from './office-locale'
 import './office.css'
 
 export async function renderOffice(context: ViewContext, container: HTMLElement, persistState: boolean) {
@@ -9,7 +10,16 @@ export async function renderOffice(context: ViewContext, container: HTMLElement,
   const root = document.createElement('div')
   root.className = 'office-app'; root.dataset.office = ''
   const loading = document.createElement('p')
-  loading.setAttribute('role', 'status'); loading.textContent = '正在打开 Office…'
+  const locale = createOfficeLocale(context)
+  let failure: { node: HTMLElement; text: string } | undefined
+  const updateLanguage = () => {
+    root.lang = locale.getLanguage()
+    loading.textContent = locale.t('正在打开 Office…', 'Opening Office…')
+    if (failure) failure.node.textContent = locale.message(failure.text)
+  }
+  loading.setAttribute('role', 'status')
+  updateLanguage()
+  locale.subscribe(updateLanguage)
   loading.style.cssText = 'padding:20px;margin:0;font:13px/1.5 var(--lexora-font-ui,system-ui,sans-serif);color:var(--lexora-text,CanvasText)'
   root.append(loading)
   container.append(root)
@@ -30,13 +40,14 @@ export async function renderOffice(context: ViewContext, container: HTMLElement,
     loading.remove()
     const message = document.createElement('p'); message.className = 'office-start-error'; message.setAttribute('role', 'alert')
     message.style.cssText = 'padding:20px;margin:0;font:13px/1.5 var(--lexora-font-ui,system-ui,sans-serif);color:var(--lexora-text,CanvasText)'
-    message.textContent = error instanceof Error ? error.message : String(error); root.append(message)
+    failure = { node: message, text: error instanceof Error ? error.message : String(error) }
+    updateLanguage(); root.append(message)
   }
   try {
     await stylesReady
     if (context.signal.aborted) return
     root.replaceChildren()
-    void startOffice(context, root, persistState).catch(reportError)
+    void startOffice(context, root, persistState, locale).catch(reportError)
   } catch (error) { reportError(error) }
 }
 

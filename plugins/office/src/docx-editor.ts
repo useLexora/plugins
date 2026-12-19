@@ -1,3 +1,4 @@
+import { createOfficeLocale } from './office-locale'
 import { installOfficeReferenceMenu } from './office-reference-menu'
 import { officeVersion } from './office-assistant'
 import { createDocxAssistant } from './docx-assistant'
@@ -35,7 +36,8 @@ export async function createBlankDocx(): Promise<Uint8Array> {
 const prefs = { side: 'left', fontSize: 'default', customFontSize: 14, spellcheck: false, openInNewDocs: false, showAiSidebar: false } as const
 
 export async function mountDocxEditor(options: OfficeEditorOptions): Promise<OfficeEditor> {
-  const { context, container, name } = options
+  const { context, container, name, locale = createOfficeLocale(context) } = options
+  const { t } = locale
   context.signal.throwIfAborted()
   const documentId = `office-document:${crypto.randomUUID()}/${name}`
   const byteUrl = `office-bytes:${crypto.randomUUID()}`
@@ -52,46 +54,46 @@ export async function mountDocxEditor(options: OfficeEditorOptions): Promise<Off
   context.signal.throwIfAborted()
   setParseWorker(worker)
   setDocBytesReader(async url => {
-    if (url !== byteUrl || disposed) throw new Error('文档读取会话已失效。')
+    if (url !== byteUrl || disposed) throw new Error(t('文档读取会话已失效。', 'The document reading session expired.'))
     return bytes.slice()
   })
   const ensureActive = () => {
     context.signal.throwIfAborted()
-    if (disposed) throw new Error('文档已经关闭。')
+    if (disposed) throw new Error(t('文档已经关闭。', 'The document is closed.'))
   }
   const persist = async (data: ArrayBuffer): Promise<{ ok: boolean; path?: string; error?: string }> => {
     try {
       ensureActive()
       const next = new Uint8Array(data).slice()
-      if (!options.onSave) throw new Error('请使用 Office 顶栏保存文档。')
+      if (!options.onSave) throw new Error(t('请使用 Office 顶栏保存文档。', 'Save the document from the Office toolbar.'))
       await options.onSave(next)
       ensureActive()
       return { ok: true, path: documentId }
     } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : String(error) }
+      return { ok: false, error: locale.message(error instanceof Error ? error.message : String(error)) }
     }
   }
   const saveAs = async (fileName: string, data: ArrayBuffer) => ({ ok: await context.resources.saveFile({ name: fileName, data }), path: documentId })
-  const unavailable = async () => { throw new Error('请使用 Office 管理页或 Lexora 对话完成此操作。') }
+  const unavailable = async () => { throw new Error(t('请使用 Office 管理页或 Lexora 对话完成此操作。', 'Use the Office library or Lexora chat for this action.')) }
   const known: Record<string, unknown> = {
     clipboard: {
       read: async () => {
         ensureActive()
-        if (!context.clipboard) throw new Error('当前宿主不支持菜单粘贴，请使用 Ctrl+V。')
+        if (!context.clipboard) throw new Error(t('当前宿主不支持菜单粘贴，请使用 Ctrl+V。', 'Paste from the menu is unavailable. Use Ctrl+V.'))
         const data = await context.clipboard.read()
         ensureActive()
         return data
       },
       write: async (data: { text?: string; html?: string }) => {
         ensureActive()
-        if (!context.clipboard) throw new Error('当前宿主不支持菜单复制。')
+        if (!context.clipboard) throw new Error(t('当前宿主不支持菜单复制。', 'Copy from the menu is unavailable.'))
         await context.clipboard.write(data)
         ensureActive()
       },
     },
-    pickMergeDataSource: () => pickMergeDataSource(context),
-    writeMergeOutput: (request: MergeOutputRequest) => writeMergeOutput(context, name, request),
-    getLanguage: async () => 'zh', getSystemLocale: async () => 'zh-CN', getTheme: async () => context.environment.colorScheme,
+    pickMergeDataSource: () => pickMergeDataSource(context, locale),
+    writeMergeOutput: (request: MergeOutputRequest) => writeMergeOutput(context, name, request, locale),
+    getLanguage: async () => locale.editorLanguage(), getSystemLocale: async () => locale.getLanguage(), onLanguageChanged: locale.onLanguageChanged, getTheme: async () => context.environment.colorScheme,
     getDocumentTheme: async () => 'light', getAuthorName: async () => 'Lexora', getUsername: async () => 'Lexora',
     getAiPanelPrefs: async () => prefs, setAiPanelPrefs: async () => prefs,
     getAutoSaveDefault: async () => ({ on: false, updatedAt: 1 }),
@@ -112,7 +114,7 @@ export async function mountDocxEditor(options: OfficeEditorOptions): Promise<Off
     confirmDocumentReplace: async () => false, setDocPassword: unavailable,
     convertAltChunkHtml: async () => null,
     pickImage: async () => {
-      const [file] = await context.resources.pickFiles({ filters: [{ name: '图片', extensions: ['png', 'jpg', 'jpeg', 'gif'] }] })
+      const [file] = await context.resources.pickFiles({ filters: [{ name: t('图片', 'Images'), extensions: ['png', 'jpg', 'jpeg', 'gif'] }] })
       if (!file) return null
       const data = await readOfficeResource(context, file, 8 * 1024 * 1024)
       const base64 = btoa(Array.from(data, value => String.fromCharCode(value)).join(''))
@@ -141,7 +143,7 @@ export async function mountDocxEditor(options: OfficeEditorOptions): Promise<Off
   const applyTheme = () => document.documentElement.setAttribute('data-theme', context.environment.colorScheme)
   applyTheme()
   const themeSubscription = context.onEnvironmentChange(applyTheme)
-  setModuleLang('zh')
+  setModuleLang(locale.editorLanguage())
   applyAiPanelPrefs(prefs)
   const stopScreenTips = installScreenTips()
   const css = document.createElement('link')
@@ -175,19 +177,19 @@ export async function mountDocxEditor(options: OfficeEditorOptions): Promise<Off
   }
   const saveRequest = async () => {
     if (options.onSaveRequest) return options.onSaveRequest()
-    if (!handle || !options.onSave) throw new Error('请使用 Office 顶栏保存文档。')
+    if (!handle || !options.onSave) throw new Error(t('请使用 Office 顶栏保存文档。', 'Save the document from the Office toolbar.'))
     const data = await handle.save()
     await options.onSave(data)
     await handle.markSaved?.(data)
   }
-  root.render(createElement(LocaleProvider, { initial: 'zh', children: createElement(App, { onFileContext, onDirty: dirty, onSaveRequest: saveRequest, onLoadError: (error: Error) => rejectReady?.(error) }) }))
+  root.render(createElement(LocaleProvider, { initial: locale.editorLanguage(), children: createElement(App, { onFileContext, onDirty: dirty, onSaveRequest: saveRequest, onLoadError: (error: Error) => rejectReady?.(error) }) }))
   let stopDocumentChanges = () => {}
   let stopReferenceMenu = () => {}
   const dispose = () => {
     if (disposed) return
     disposed = true
     stopReferenceMenu()
-    rejectReady?.(new Error('文档打开已取消。'))
+    rejectReady?.(new Error(t('文档打开已取消。', 'Opening the document was canceled.')))
     for (const handler of events.get('onTeardown') ?? []) handler()
     stopDocumentChanges()
     root.unmount()
@@ -205,12 +207,12 @@ export async function mountDocxEditor(options: OfficeEditorOptions): Promise<Off
     context.signal.removeEventListener('abort', dispose)
   }
   context.signal.addEventListener('abort', dispose, { once: true })
-  const timeout = setTimeout(() => rejectReady?.(new Error('文档加载超时，请检查文件后重试。')), 90000)
+  const timeout = setTimeout(() => rejectReady?.(new Error(t('文档加载超时，请检查文件后重试。', 'The document took too long to load. Check the file and try again.'))), 90000)
   try { await ready } catch (error) { dispose(); throw error } finally { clearTimeout(timeout) }
   const getEditor = () => {
     ensureActive()
     const editor = readContext?.().editor
-    if (!editor) throw new Error('文档尚未准备好。')
+    if (!editor) throw new Error(t('文档尚未准备好。', 'The document is not ready yet.'))
     return editor
   }
   const liveEditor = getEditor()
@@ -222,14 +224,14 @@ export async function mountDocxEditor(options: OfficeEditorOptions): Promise<Off
     assistant: createDocxAssistant(getEditor, name, ensureActive, () => readContext!()),
     async save() {
       ensureActive()
-      if (!readContext) throw new Error('文档尚未准备好。')
+      if (!readContext) throw new Error(t('文档尚未准备好。', 'The document is not ready yet.'))
       flushSync(() => { window.dispatchEvent(new Event('ai-docs-commit-tables')) })
       const snapshot = readContext()
       const version = versionOf(snapshot)
       const result = await buildDocBytes(snapshot)
-      if (!result) throw new Error('文档序列化失败。')
+      if (!result) throw new Error(t('文档序列化失败。', 'Could not prepare the document for saving.'))
       ensureActive()
-      if (versionOf(readContext()) !== version) throw new Error('文档在序列化期间发生变化，请重新保存。')
+      if (versionOf(readContext()) !== version) throw new Error(t('文档在序列化期间发生变化，请重新保存。', 'The document changed while saving. Save it again.'))
       serialized = result
       snapshots.set(result, version)
       return result
@@ -245,6 +247,6 @@ export async function mountDocxEditor(options: OfficeEditorOptions): Promise<Off
     },
     dispose,
   }
-  stopReferenceMenu = installOfficeReferenceMenu(options, () => handle?.assistant)
+  stopReferenceMenu = installOfficeReferenceMenu({ ...options, locale }, () => handle?.assistant)
   return handle
 }

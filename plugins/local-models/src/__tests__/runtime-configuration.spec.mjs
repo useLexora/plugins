@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { build } from 'esbuild'
 
 const bundle = await build({
-  stdin: { contents: "export * from './src/Configuration.jsx'; export * from './src/RuntimeObservation.jsx'; export { ModelDetail } from './src/ModelDetail.jsx'", resolveDir: fileURLToPath(new URL('../../', import.meta.url)), loader: 'jsx' },
+  stdin: { contents: "export * from './src/Configuration.jsx'; export * from './src/RuntimeObservation.jsx'; export { ModelDetail } from './src/ModelDetail.jsx'; export { InterfaceProvider } from './src/ui.tsx'", resolveDir: fileURLToPath(new URL('../../', import.meta.url)), loader: 'jsx' },
   bundle: true, write: false, format: 'cjs', platform: 'node', packages: 'external',
   plugins: [{ name: 'render-without-styles', setup(build) {
     build.onResolve({ filter: /\.css$/ }, args => ({ path: args.path, namespace: 'styles' }))
@@ -18,7 +18,7 @@ const require = createRequire(import.meta.url)
 const { MantineProvider } = require('@mantine/core')
 const compiled = { exports: {} }
 new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(require, compiled, compiled.exports)
-const { ModelConfiguration, BudgetPreview, RuntimeObservation, ModelDetail, configurationDraftReducer, configurationDraftState, configurationErrors, observationWarnings, runtimeRecovery } = compiled.exports
+const { InterfaceProvider, ModelConfiguration, BudgetPreview, RuntimeObservation, ModelDetail, configurationDraftReducer, configurationDraftState, configurationErrors, observationWarnings, runtimeRecovery } = compiled.exports
 const render = (Component, props) => renderToStaticMarkup(React.createElement(MantineProvider, null, React.createElement(Component, props)))
 const plain = html => html.replace(/<[^>]*>/g, '')
 const GiB = 1024 ** 3
@@ -36,6 +36,28 @@ const model = {
 }
 const hardware = { logicalCores: 8, totalMemoryBytes: 16 * GiB, availableMemoryBytes: 8 * GiB, gpus: [{ name: 'Unmapped GPU name', vendor: 'nvidia', totalMemoryBytes: 8 * GiB, availableMemoryBytes: 6 * GiB }] }
 const initial = () => ({ draft: null, saved: null, saving: false, error: '' })
+
+test('the host language localizes configuration and status, never user model or file names', () => {
+  const custom = { ...model, title: '对话', custom: true, activeResources: ['weights'], origin: { source: 'local' }, recommendation: undefined }
+  const props = {
+    model: custom,
+    manager: { pending: false, isPending: () => false },
+    specifications: [{ id: 'weights', kind: 'model', title: '对话', files: [{ path: '我的模型.gguf' }] }],
+    state: { models: [custom], resources: [{ id: 'weights', authorized: true, bytes: 4096 }], supported: true },
+  }
+  const page = language => renderToStaticMarkup(React.createElement(InterfaceProvider, {
+    context: { environment: { language, colorScheme: 'light' } },
+  }, React.createElement(ModelDetail, props), React.createElement(ModelConfiguration, { model: custom, hardware }), React.createElement(RuntimeObservation, { model: custom })))
+  const en = page('en-US')
+  assert.match(en, /<h2>对话<\/h2>/)
+  assert.match(en, /我的模型\.gguf/)
+  assert.match(en, /aria-label="File list for 对话"/)
+  assert.match(en, /4\.0 KiB · 1 file</)
+  assert.match(en, /Context window/)
+  assert.match(en, /Runtime observations/)
+  assert.doesNotMatch(en.replaceAll('我的模型.gguf', '').replaceAll('对话', ''), /[\u4e00-\u9fff]/u)
+  assert.match(page('zh-CN'), /运行参数/)
+})
 
 test('draft remains explicit across polling, failure and delayed success without overwriting later edits', () => {
   const draft = { ...model.configuration, maxTokens: 1024 }

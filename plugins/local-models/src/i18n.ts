@@ -1,3 +1,9 @@
+import { createContext, useContext } from 'react'
+import { zhCN } from './locale.js'
+
+export const LocaleContext = createContext(zhCN)
+export const useLocale = () => useContext(LocaleContext)
+
 const messages: Record<string, string> = {
   'Engine not installed': '缺少引擎', 'Engine download required': '需下载引擎', 'Engine unsupported': '引擎不支持', 'Engine needs attention': '检查引擎',
   'Models': '本地模型', 'Downloaded': '已准备', 'Local Catalog': '待下载', 'Pinned': '已固定',
@@ -8,4 +14,7 @@ const messages: Record<string, string> = {
   'Backend active; model is running.': '正在处理请求', 'Model is available to download.': '可下载',
   'Downloading{progress}': '下载中{progress}', 'Model downloaded and ready.': '资源已就绪',
 }
-export function useI18n() { return { t: (message: string, args?: Record<string, unknown>) => Object.entries(args ?? {}).reduce((text, [key, value]) => text.replaceAll(`{${key}}`, String(value)), messages[message] ?? message) } }
+export function useI18n() {
+  const { language, t } = useLocale()
+  return { t: (message: string, args?: Record<string, unknown>) => t(language === 'zh-CN' ? messages[message] ?? message : message, args) }
+}
