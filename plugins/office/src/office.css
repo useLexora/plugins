@@ -123,7 +123,13 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
 .office-version-title strong { font-weight: 500; }
 .office-version-content .office-actions { margin-top: 8px; margin-left: -8px; }
 .office-library-host :is(.office-nav-item, .office-type-filters button, .office-file-name, .office-quick-card):focus-visible { outline: 2px solid var(--o-accent); outline-offset: 3px; }
+.office-app:lang(en) :is(.office-library-navigation nav, .office-library-tools, .office-list-order, .office-type-filters, .office-selection-bar, .office-selection-bar .office-actions) { flex-wrap: wrap; }
+.office-app:lang(en) .office-selection-bar .office-actions { flex-shrink: 1; }
+.office-app:lang(en) .office-quick-copy strong { overflow-wrap: anywhere; }
+.office-app:lang(en) .office-sort { min-width: 136px; }
 @container (max-width: 900px) {
+  .office-app:lang(en) .office-type-filters button { padding-inline: 8px; }
+  .office-app:lang(en) .office-list-order { margin-left: auto; }
   .office-library-navigation nav { gap: 12px; }
   .office-quick-card { padding: 16px 14px; }
   .office-quick-copy > span { font-size: 11px; }
@@ -136,6 +142,9 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
   .office-list-order { margin-left: auto; }
 }
 @container (max-width: 510px) {
+  .office-app:lang(en) .office-type-filters button { padding-inline: 5px; font-size: 12px; }
+  .office-app:lang(en) .office-library-navigation nav { column-gap: 10px; row-gap: 2px; }
+  .office-app:lang(en) .office-nav-item .anticon { display: none; }
   .office-selection-bar { flex-wrap: wrap; }
   .office-library-footer > span:last-child { display: none; }
   .office-file-identity { gap: 8px; }
@@ -148,7 +157,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
 .office-dialog h2 { font-size: 18px; margin-bottom: 10px; }
 .office-dialog p { margin-bottom: 20px; color: var(--o-muted); }
 .office-dialog label { display: flex; flex-direction: column; gap: 6px; }
-.office-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.office-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 24px; }
 .office-editor-page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .office-chrome-host {
   height: 40px;

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { ActionIcon, Button as MantineButton, MantineProvider, createTheme, defaultVariantColorsResolver, type ButtonProps as MantineButtonProps, type CSSVariablesResolver } from '@mantine/core'
 import { AlertCircle, ArrowLeft, Box, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CloudOff, Download, ExternalLink, File, FileUp, HardDrive, Image, Info, MessageSquare, Mic, MoreHorizontal, Plug, ScanEye, Search, Settings, Square, Star, Trash2, Volume2, X, type LucideIcon } from 'lucide-react'
+import { LocaleContext } from './i18n'
+import { localeFor } from './locale.js'
 import '@mantine/core/styles.css'
 
 const icons: Record<string, LucideIcon> = {
@@ -71,10 +73,13 @@ const hostColors = {
 const variables: CSSVariablesResolver = () => ({ variables: {}, light: hostColors, dark: hostColors })
 
 export function InterfaceProvider({ context, children }) {
-  const [scheme, setScheme] = useState(context.environment.colorScheme)
+  const [environment, setEnvironment] = useState(context.environment)
   useEffect(() => {
-    const subscription = context.onEnvironmentChange(environment => setScheme(environment.colorScheme))
+    const subscription = context.onEnvironmentChange(setEnvironment)
+    setEnvironment(context.environment)
     return () => subscription.dispose()
   }, [context])
-  return <MantineProvider theme={theme} forceColorScheme={scheme} cssVariablesResolver={variables}>{children}</MantineProvider>
+  return <LocaleContext.Provider value={localeFor(environment.language)}>
+    <MantineProvider theme={theme} forceColorScheme={environment.colorScheme} cssVariablesResolver={variables}>{children}</MantineProvider>
+  </LocaleContext.Provider>
 }

@@ -1,3 +1,4 @@
+import { createOfficeLocale } from './office-locale'
 import { PdfReferenceAction } from './pdf-reference-action'
 import { Buffer } from 'buffer'
 import { createElement } from 'react'
@@ -39,7 +40,7 @@ import './pdf-style.css'
 const command = 'pa99d3189286f4fa191b597bd1a1f227d.genoffice-xlsx.manage'
 const prefs = { side: 'left', fontSize: 'default', customFontSize: 14, spellcheck: false, openInNewDocs: false, showAiSidebar: false } as const
 const message = (error: unknown) => error instanceof Error ? error.message : String(error)
-const failure = (error: unknown) => ({ ok: false as const, error: message(error) })
+
 
 export async function createBlankPdf(): Promise<Uint8Array> {
   const pdf = await PDFDocument.create()
@@ -48,7 +49,9 @@ export async function createBlankPdf(): Promise<Uint8Array> {
 }
 
 export async function mountPdfEditor(options: OfficeEditorOptions): Promise<OfficeEditor> {
-  const { context, container, name } = options
+  const { context, container, name, locale = createOfficeLocale(context) } = options
+  const { t } = locale
+  const failure = (error: unknown) => ({ ok: false as const, error: locale.message(message(error)) })
   const virtualPath = `office-pdf:${crypto.randomUUID()}/${name}`
   let bytes: Uint8Array = options.bytes.slice()
   let appDirty = false
@@ -63,14 +66,14 @@ export async function mountPdfEditor(options: OfficeEditorOptions): Promise<Offi
   let lastSnapshot: Uint8Array | undefined
   const snapshots = new WeakMap<Uint8Array, number>()
   const events = new Map<string, Set<(...args: unknown[]) => void>>()
-  const active = () => { context.signal.throwIfAborted(); if (disposed) throw new Error('PDF 已关闭。') }
+  const active = () => { context.signal.throwIfAborted(); if (disposed) throw new Error(t('PDF 已关闭。', 'The PDF is closed.')) }
   let officeBridge: PdfOfficeBridge | null = null
   let toolUndo: { bytes: Uint8Array; version: string; saved: boolean } | undefined
   let toolBusy = false
   const state = () => ({ generation, editor: officeBridge?.state() })
   const stateVersion = () => officeVersion(state())
   const currentBridge = () => {
-    if (!officeBridge) throw new Error('PDF 尚未准备就绪。')
+    if (!officeBridge) throw new Error(t('PDF 尚未准备就绪。', 'The PDF is not ready yet.'))
     return officeBridge
   }
   const assistant = createPdfAssistant(() => {
@@ -80,7 +83,7 @@ export async function mountPdfEditor(options: OfficeEditorOptions): Promise<Offi
       state,
       canUndo: () => toolUndo ? toolUndo.version === stateVersion() : bridge.canUndo(),
       undo: async (assertCurrent = active) => {
-        if (serializing || toolBusy) throw new Error('PDF 正在处理修改，请稍后重试。')
+        if (serializing || toolBusy) throw new Error(t('PDF 正在处理修改，请稍后重试。', 'The PDF is being updated. Try again shortly.'))
         assertCurrent()
         const checkpoint = toolUndo
         if (checkpoint && checkpoint.version !== stateVersion()) throw new Error('上次工具修改后 PDF 已发生变化，无法安全撤销。')
@@ -105,7 +108,7 @@ export async function mountPdfEditor(options: OfficeEditorOptions): Promise<Offi
       },
       execute: async (operation, input, assertCurrent, signal) => {
         if (!PDF_WRITE_OPERATIONS.has(operation) || (operation === 'apply_ops' && input.dry_run === true)) return bridge.execute(operation, input, assertCurrent, signal)
-        if (serializing || toolBusy) throw new Error('PDF 正在处理修改，请稍后重试。')
+        if (serializing || toolBusy) throw new Error(t('PDF 正在处理修改，请稍后重试。', 'The PDF is being updated. Try again shortly.'))
         toolBusy = true
         try {
           assertCurrent()
@@ -135,9 +138,9 @@ export async function mountPdfEditor(options: OfficeEditorOptions): Promise<Offi
     notifiedDirty = dirty
     options.onDirty(dirty)
   }
-  const checkPath = (path: string) => { active(); if (path !== virtualPath) throw new Error('PDF 文档引用已失效。') }
+  const checkPath = (path: string) => { active(); if (path !== virtualPath) throw new Error(t('PDF 文档引用已失效。', 'The PDF reference has expired.')) }
   const emit = (event: string, ...args: unknown[]) => { for (const handler of events.get(event) ?? []) handler(...args) }
-  const unavailable = async () => { throw new Error('当前宿主未提供此功能，请使用 Office 管理页或 Lexora 对话。') }
+  const unavailable = async () => { throw new Error(t('当前宿主未提供此功能，请使用 Office 管理页或 Lexora 对话。', 'This feature is unavailable here. Use the Office library or Lexora chat.')) }
   const read = (file: LocalFile) => readOfficeResource(context, file, 64 * 1024 * 1024)
   const pick = (multiple = false) => context.resources.pickFiles({ multiple, filters: [{ name: 'PDF', extensions: ['pdf'] }] })
   const publish = async (next: Uint8Array) => {
@@ -150,22 +153,25 @@ export async function mountPdfEditor(options: OfficeEditorOptions): Promise<Offi
   const exportPdf = async (next: Uint8Array, suggestedName: string) => {
     const fileName = suggestedName.replace(/\.pdf$/i, '') + '.pdf'
     const saved = await context.resources.saveFile({ name: fileName, data: next })
-    return saved ? { ok: true as const, savedPath: fileName } : { ok: false as const, error: '已取消导出。' }
+    return saved ? { ok: true as const, savedPath: fileName } : { ok: false as const, error: t('已取消导出。', 'Export canceled.') }
   }
   const readSignatures = async (): Promise<SavedSignature[]> => {
     const result = await context.commands.execute(command, { action: 'preferences.get', key: 'pdfSignatures' }) as { ok: boolean; value?: Json; error?: string }
-    if (!result.ok) throw new Error(result.error || '签名收藏读取失败。')
+    if (!result.ok) throw new Error(result.error ? locale.message(result.error) : t('签名收藏读取失败。', 'Could not load saved signatures.'))
     return Array.isArray(result.value) ? result.value as unknown as SavedSignature[] : []
   }
   const writeSignatures = async (value: SavedSignature[]) => {
     const result = await context.commands.execute(command, { action: 'preferences.set', key: 'pdfSignatures', value: value as unknown as Json }) as { ok: boolean; error?: string }
-    if (!result.ok) throw new Error(result.error || '签名收藏保存失败。')
+    if (!result.ok) throw new Error(result.error ? locale.message(result.error) : t('签名收藏保存失败。', 'Could not save signatures.'))
     return value
   }
   const checkedSave = async (source: Uint8Array, request: Parameters<PdfApi['save']>[0]) => {
     const result = await applySaveRequest(source, request)
     const skipped = [...result.skippedTextEdits, ...result.skippedTextInserts, ...result.skippedImageEdits]
-    if (skipped.length) throw new Error(`有 ${skipped.length} 处修改无法写入：${skipped[0]?.reason || '请检查字体或编辑对象。'}`)
+    if (skipped.length) {
+      const reason = skipped[0]?.reason || t('请检查字体或编辑对象。', 'Check the font or the edited object.')
+      throw new Error(t(`有 ${skipped.length} 处修改无法写入：${reason}`, `Could not save ${skipped.length === 1 ? '1 change' : `${skipped.length} changes`}: ${reason}`))
+    }
     return result.bytes
   }
   const api: Partial<PdfApi> = {
@@ -174,7 +180,7 @@ export async function mountPdfEditor(options: OfficeEditorOptions): Promise<Offi
     save: async request => {
       try {
         checkPath(request.path)
-        if (request.targetPath) throw new Error('请使用 Office 顶栏的导出或另存副本。')
+        if (request.targetPath) throw new Error(t('请使用 Office 顶栏的导出或另存副本。', 'Export or save a copy from the Office toolbar.'))
         const next = await checkedSave(bytes, request)
         await publish(next)
         if (!serializing && !options.onSaveRequest && options.onSave) {
@@ -185,7 +191,7 @@ export async function mountPdfEditor(options: OfficeEditorOptions): Promise<Offi
         return { ok: true }
       } catch (error) { lastSaveError = message(error); return failure(error) }
     },
-    requestRedactionCopy: async () => { throw new Error('当前宿主暂不支持永久涂黑。') },
+    requestRedactionCopy: async () => { throw new Error(t('当前宿主暂不支持永久涂黑。', 'Permanent redaction is unavailable here.')) },
     autoRename: async () => ({ renamed: false }), isUntitled: async () => false,
     validateTextEdits: async request => { checkPath(request.path); return validateTextEdits(bytes, request.edits) },
     listEditFonts: async () => listEditFonts(), canDrawText: async (...args) => canDrawText(...args),
@@ -252,7 +258,7 @@ export async function mountPdfEditor(options: OfficeEditorOptions): Promise<Offi
     listDigitalSignatures: async () => [], pickCertificate: unavailable,
     listSystemCertificates: async () => ({ certs: [], issues: ['platform-unsupported'] }),
     releaseCertificate: () => {}, inspectCertificate: async () => ({ ok: false, error: 'cert-store-unsupported' }),
-    signWithCertificate: async () => ({ ok: false, error: 'cert-store-unsupported', message: '当前宿主未提供数字证书签名。' }),
+    signWithCertificate: async () => ({ ok: false, error: 'cert-store-unsupported', message: t('当前宿主未提供数字证书签名。', 'Digital certificate signing is unavailable here.') }),
     listSavedSignatures: readSignatures,
     addSavedSignature: async (data: SignatureData) => {
       const old = await readSignatures()
@@ -270,8 +276,8 @@ export async function mountPdfEditor(options: OfficeEditorOptions): Promise<Offi
       notifyDirty(changed && !(serializing && !dirty))
     },
     sendCloseSaveResult: ok => { resolveSave?.(ok); resolveSave = undefined },
-    print: async () => ({ ok: false, error: '请先导出 PDF，再使用系统 PDF 阅读器打印。' }), listPrinters: async () => [],
-    getLanguage: async () => 'zh', getTheme: async () => context.environment.colorScheme,
+    print: async () => ({ ok: false, error: t('请先导出 PDF，再使用系统 PDF 阅读器打印。', 'Export the PDF first, then print it from your system PDF reader.') }), listPrinters: async () => [],
+    getLanguage: async () => locale.editorLanguage(), onLanguageChanged: locale.onLanguageChanged, getTheme: async () => context.environment.colorScheme,
     getAiPanelPrefs: async () => prefs, setAiPanelPrefs: async () => prefs,
     getAiSettings: async () => defaultAiSettings(), setAiSettings: unavailable,
     openAiModelSettings: unavailable, openSkillsSettings: unavailable, skillsList: async () => [], skillText: unavailable,
@@ -312,10 +318,10 @@ export async function mountPdfEditor(options: OfficeEditorOptions): Promise<Offi
   let resolveReady: (() => void) | undefined
   let rejectReady: ((error: Error) => void) | undefined
   const ready = new Promise<void>((resolve, reject) => { resolveReady = resolve; rejectReady = reject })
-  root.render(createElement(LocaleProvider, { initial: 'zh', children: createElement(App, {
+  root.render(createElement(LocaleProvider, { initial: locale.editorLanguage(), children: createElement(App, {
     onOfficeBridge,
-    referenceAction: createElement(PdfReferenceAction, { options, assistant }),
-    onStatus: (status: string) => { if (status === 'ready') resolveReady?.(); else if (status === 'error') rejectReady?.(new Error('PDF 加载失败，请检查文件。')) },
+    referenceAction: createElement(PdfReferenceAction, { options: { ...options, locale }, assistant }),
+    onStatus: (status: string) => { if (status === 'ready') resolveReady?.(); else if (status === 'error') rejectReady?.(new Error(t('PDF 加载失败，请检查文件。', 'Could not load the PDF. Check the file.'))) },
     onSaveRequest: options.onSaveRequest ? async () => {
       try { await options.onSaveRequest!(); return true } catch (error) { lastSaveError = message(error); throw error }
     } : undefined,
@@ -324,7 +330,7 @@ export async function mountPdfEditor(options: OfficeEditorOptions): Promise<Offi
     if (disposed) return
     disposed = true
     toolUndo = undefined
-    rejectReady?.(new Error('PDF 打开已取消。'))
+    rejectReady?.(new Error(t('PDF 打开已取消。', 'Opening the PDF was canceled.')))
     resolveSave?.(false)
     root.unmount()
     worker.terminate()
@@ -340,21 +346,21 @@ export async function mountPdfEditor(options: OfficeEditorOptions): Promise<Offi
     context.signal.removeEventListener('abort', dispose)
   }
   context.signal.addEventListener('abort', dispose, { once: true })
-  const timeout = setTimeout(() => rejectReady?.(new Error('PDF 加载超时。')), 90000)
+  const timeout = setTimeout(() => rejectReady?.(new Error(t('PDF 加载超时。', 'The PDF took too long to load.'))), 90000)
   try { await ready } catch (error) { dispose(); throw error } finally { clearTimeout(timeout) }
   return {
     assistant,
     async save() {
       active()
-      if (serializing || toolBusy) throw new Error('PDF 正在保存或处理修改，请稍候。')
-      if (!events.get('onCloseSaveRequest')?.size) throw new Error('PDF 尚未准备好。')
+      if (serializing || toolBusy) throw new Error(t('PDF 正在保存或处理修改，请稍候。', 'The PDF is being saved or updated. Please wait.'))
+      if (!events.get('onCloseSaveRequest')?.size) throw new Error(t('PDF 尚未准备好。', 'The PDF is not ready yet.'))
       const checkpoint = toolUndo?.version === stateVersion() ? toolUndo : undefined
       serializing = true
       lastSaveError = ''
       try {
         const result = new Promise<boolean>(resolve => { resolveSave = resolve })
         emit('onCloseSaveRequest', { flushAll: true })
-        if (!await result) throw new Error(lastSaveError || 'PDF 尚有无法保存的修改，请完成当前编辑或应用涂黑后重试。')
+        if (!await result) throw new Error(lastSaveError || t('PDF 尚有无法保存的修改，请完成当前编辑或应用涂黑后重试。', 'Some PDF changes could not be saved. Finish editing or apply redactions, then try again.'))
         active()
         if (checkpoint && checkpoint === toolUndo) {
           try {

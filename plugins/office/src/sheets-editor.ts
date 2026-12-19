@@ -1,3 +1,4 @@
+import { createOfficeLocale } from './office-locale'
 import { installSheetsReferenceMenu } from './sheets-reference-menu'
 import type { OfficeEditorOptions } from './office-editor-types'
 import { createSheetsAssistant } from './sheets-assistant'
@@ -11,6 +12,11 @@ import { UniverSheetsFilterPreset } from '@univerjs/preset-sheets-filter'
 import { UniverSheetsSortPreset } from '@univerjs/preset-sheets-sort'
 import { UniverSheetsFindReplacePreset } from '@univerjs/preset-sheets-find-replace'
 import { UniverSheetsNotePreset, SheetsNotePopupService } from '@univerjs/preset-sheets-note'
+import coreEn from '@univerjs/preset-sheets-core/locales/en-US'
+import filterEn from '@univerjs/preset-sheets-filter/locales/en-US'
+import sortEn from '@univerjs/preset-sheets-sort/locales/en-US'
+import findEn from '@univerjs/preset-sheets-find-replace/locales/en-US'
+import noteEn from '@univerjs/preset-sheets-note/locales/en-US'
 import noteZh from '@univerjs/preset-sheets-note/locales/zh-CN'
 import '@univerjs/preset-sheets-note/lib/index.css'
 import coreZh from '@univerjs/preset-sheets-core/locales/zh-CN'
@@ -97,17 +103,26 @@ export function sheetPlanFromSnapshot(model: WorkbookModel, snapshot: IWorkbookD
 }
 
 export async function mountSheets(options: SheetsMountOptions): Promise<SheetsEditorHandle> {
-  const { context, container, bytes, name, onDirty, onSave, onSaveRequest } = options
+  const { context, container, bytes, name, onDirty, onSave, onSaveRequest, locale = createOfficeLocale(context) } = options
+  const sheetLocale = () => locale.getLanguage() === 'en-US' ? LocaleType.EN_US : LocaleType.ZH_CN
   context.signal.throwIfAborted()
   container.style.cssText = 'height:100%;min-height:0;display:flex;flex-direction:column;position:relative'
   const notice = document.createElement('div')
   notice.style.cssText = 'flex:none;padding:6px 12px;font-size:12px;color:var(--muted,#667085);background:var(--surface,#fff);border-bottom:1px solid var(--border,#e5e7eb)'
   notice.setAttribute('role', 'status')
-  notice.textContent = '正在打开工作簿…'
+  let messages = ['正在打开工作簿…']
+  const showMessages = () => {
+    notice.textContent = messages.map(locale.message).join(' · ')
+    notice.hidden = !notice.textContent
+  }
+  showMessages()
   const grid = document.createElement('div')
   grid.style.cssText = 'flex:1;min-height:0;position:relative;overflow:hidden'
   container.replaceChildren(notice, grid)
-  const fail = (error: unknown) => { notice.hidden = false; notice.textContent = error instanceof Error ? error.message : String(error); notice.setAttribute('role', 'alert') }
+  const fail = (error: unknown) => {
+    messages = [error instanceof Error ? error.message : String(error)]
+    notice.setAttribute('role', 'alert'); showMessages()
+  }
   const worker = await context.workers.create(new URL('./engine-worker.js', import.meta.url), { type: 'module' })
   if (context.signal.aborted) { worker.terminate(); context.signal.throwIfAborted() }
   const css = document.createElement('link')
@@ -115,7 +130,8 @@ export async function mountSheets(options: SheetsMountOptions): Promise<SheetsEd
   document.head.append(css)
   let serial = 0
   let disposed = false
-  const cleanup: (() => void)[] = []
+  const cleanup: (() => void)[] = [locale.subscribe(showMessages)]
+  showMessages()
   let suppressed = true
   const calls = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }>()
   const rpc = <T>(method: string, data: object = {}) => new Promise<T>((resolve, reject) => {
@@ -186,7 +202,11 @@ export async function mountSheets(options: SheetsMountOptions): Promise<SheetsEd
   }, fail)
   runtime = createUniver({
     override: [[IClipboardInterfaceService, { useValue: clipboard }]],
-    locale: LocaleType.ZH_CN, locales: { [LocaleType.ZH_CN]: mergeLocales(coreZh, filterZh, sortZh, findZh, noteZh) },
+    locale: sheetLocale(),
+    locales: {
+      [LocaleType.ZH_CN]: mergeLocales(coreZh, filterZh, sortZh, findZh, noteZh, { office: { reference: '引用', newTask: '新建任务并引用', copy: '复制引用', preparing: '准备引用…' } }),
+      [LocaleType.EN_US]: mergeLocales(coreEn, filterEn, sortEn, findEn, noteEn, { office: { reference: 'Reference', newTask: 'Reference in a new task', copy: 'Copy reference', preparing: 'Preparing reference…' } }),
+    },
     presets: [
       UniverSheetsCorePreset({ container: grid, header: true, toolbar: true, formulaBar: true, menu: Object.fromEntries([
         'sheet.command.add-range-protection-from-toolbar', 'sheet.command.add-range-protection-from-context-menu',
@@ -199,6 +219,7 @@ export async function mountSheets(options: SheetsMountOptions): Promise<SheetsEd
     ],
   })
   const api = runtime.univerAPI
+  cleanup.push(locale.subscribe(() => runtime?.univer.setLocale(sheetLocale())))
   const book = api.createWorkbook(toUniver(model, name))
   const nameFor = (id: string) => model.sheets.find(sheet => sheet.id === id)?.name ?? book.getSheetBySheetId(id)?.getSheetName() ?? ''
   for (const sheet of model.sheets) {
@@ -398,8 +419,8 @@ export async function mountSheets(options: SheetsMountOptions): Promise<SheetsEd
   suppressed = false
   savedSignature = signature()
   onDirty(false)
-  notice.textContent = model.readOnlyReason ?? model.warnings.join(' · ')
-  notice.hidden = !notice.textContent
+  messages = model.readOnlyReason ? [model.readOnlyReason] : model.warnings
+  showMessages()
   container.addEventListener('keydown', keydown)
   const assistant = createSheetsAssistant(api, book, model, signature, () => {
     context.signal.throwIfAborted()
@@ -417,7 +438,7 @@ export async function mountSheets(options: SheetsMountOptions): Promise<SheetsEd
   catch (error) { dispose(); throw error }
   context.signal.throwIfAborted()
   const injector = runtime.univer.__getInjector()
-  stopReferenceMenu = installSheetsReferenceMenu(options, assistant, injector)
+  stopReferenceMenu = installSheetsReferenceMenu({ ...options, locale }, assistant, injector)
   return { assistant, save, markSaved, dispose }
 }
 

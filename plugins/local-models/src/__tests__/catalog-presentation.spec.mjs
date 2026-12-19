@@ -1,6 +1,29 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { catalogTags, choiceBytes, initialSelection, quantization } from '../catalogPresentation.js'
+import { catalogTags, choiceBytes, formatCount, formatDate, initialSelection, quantization } from '../catalogPresentation.js'
+import { localeFor } from '../locale.js'
+import { downloadPresentation } from '../downloadPresentation.js'
+import { modelGuidance } from '../modelPresentation.js'
+
+test('localized discovery and progress preserve source metadata, file paths and action IDs', () => {
+  const en = localeFor('en-US'), zh = localeFor('zh-CN')
+  const metadata = { recipe: 'vision', tags: ['gguf', 'license:对话', 'zh'] }
+  assert.deepEqual(catalogTags(metadata, en), ['Chat + images', 'GGUF', '对话', 'zh'])
+  assert.equal(formatCount(12500, en), '12.5K')
+  assert.equal(formatCount(12500, zh), '1.3 万')
+  assert.equal(formatDate('2025-10-01T12:00:00', en), '10/1/2025')
+  const job = { modelId: 'custom', state: 'preparing', mode: 'download', phase: 'download', lastReceivedAt: 1000 }
+  const progress = downloadPresentation(job, 13000, en)
+  assert.equal(progress.waiting, 'No data received for 12 seconds')
+  assert.equal(progress.label, 'Waiting for data')
+  const guidance = locale => modelGuidance({ id: job.modelId }, { job }, [], locale)
+  assert.equal(guidance(en).action, 'cancel')
+  assert.equal(guidance(en).actionLabel, 'Cancel task')
+  assert.equal(guidance(zh).actionLabel, '取消任务')
+  assert.equal(en.feedback('请填写 目录/对话.gguf 的完整 SHA-256（64 位十六进制字符）'), 'Enter the full SHA-256 for 目录/对话.gguf (64 hexadecimal characters).')
+  assert.equal(en.feedback('未知错误原文'), '未知错误原文')
+  assert.equal(en.t('清理 {name}？', { name: '模型{count}' }), 'Clear files for 模型{count}?')
+})
 
 test('model identity tags always contain a task and preserve known metadata after adding locally', () => {
   const metadata = { tags: ['gguf', 'license:apache-2.0', 'en', 'zh', 'region:us'], libraryName: 'gguf' }

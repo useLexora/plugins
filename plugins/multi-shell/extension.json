@@ -5,7 +5,107 @@
   "name": "多 Shell · 命令执行",
   "author": "Lexora",
   "description": "检测本机已有命令解释器，在原生设置中启用候选、指定路径和配置优先级；命令仍由 Lexora 核心受控执行。",
-  "version": "1.0.0",
+  "localizations": {
+    "en-US": {
+      "name": "Multi-Shell Commands",
+      "description": "Detect local shells and set their paths, availability and priority in Settings. Lexora retains control over command execution.",
+      "tags": [
+        "Shell",
+        "Command execution",
+        "Local"
+      ],
+      "settings": {
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.execution": {
+          "title": "Command shells"
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.bash.enabled": {
+          "title": "Enable Bash",
+          "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.bash.executable": {
+          "title": "Executable path",
+          "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.bash.priority": {
+          "title": "Priority",
+          "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.git-bash.enabled": {
+          "title": "Enable Git Bash",
+          "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.git-bash.executable": {
+          "title": "Executable path",
+          "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.git-bash.priority": {
+          "title": "Priority",
+          "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.zsh.enabled": {
+          "title": "Enable Zsh",
+          "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.zsh.executable": {
+          "title": "Executable path",
+          "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.zsh.priority": {
+          "title": "Priority",
+          "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.sh.enabled": {
+          "title": "Enable POSIX sh",
+          "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.sh.executable": {
+          "title": "Executable path",
+          "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.sh.priority": {
+          "title": "Priority",
+          "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.powershell7.enabled": {
+          "title": "Enable PowerShell 7+",
+          "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.powershell7.executable": {
+          "title": "Executable path",
+          "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.powershell7.priority": {
+          "title": "Priority",
+          "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.powershell51.enabled": {
+          "title": "Enable Windows PowerShell 5.1",
+          "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.powershell51.executable": {
+          "title": "Executable path",
+          "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.powershell51.priority": {
+          "title": "Priority",
+          "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.cmd.enabled": {
+          "title": "Enable Command Prompt (cmd)",
+          "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.cmd.executable": {
+          "title": "Executable path",
+          "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+        },
+        "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.cmd.priority": {
+          "title": "Priority",
+          "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+        }
+      }
+    }
+  },
+  "version": "1.0.1",
   "apiVersion": 4,
   "engines": {
     "lexora": ">=0.15.0"

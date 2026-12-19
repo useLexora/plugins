@@ -3,12 +3,13 @@ import type { OfficeEditor, OfficeEditorOptions } from './office-editor-types'
 import { KIND_LABEL, MIME, PLUGIN_ID, fileName, type OfficeDocument, type OfficeKind, type OfficeLibrary } from './office-library'
 import { libraryDocument, localDocument, type OfficeOpenDocument } from './office-document'
 import { mountLibrary } from './library-view'
-import { confirmLeaving, confirmLocalClose, dialog, element } from './office-ui'
+import { confirmEditCopy, confirmLeaving, confirmLocalClose, element } from './office-ui'
+import { createOfficeLocale, type OfficeText } from './office-locale'
 import { mountEditorChrome, mountOfficeNotices } from './editor-chrome'
 import { createOfficeViewAgent } from './office-view-agent'
 import { OFFICE_BRIDGE } from './office-agent'
 
-const filters = [{ name: 'Office 文件', extensions: ['docx', 'xlsx', 'csv', 'pptx', 'pdf'] }]
+const extensions = ['docx', 'xlsx', 'csv', 'pptx', 'pdf']
 const errorText = (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error)
   if (message.includes('FILE_CONFLICT')) return '文件已在其他程序中修改。请另存为，或重新加载后继续编辑。'
@@ -18,9 +19,10 @@ const errorText = (error: unknown) => {
   return message
 }
 
-export async function startOffice(context: ViewContext, root: HTMLElement, persistState = true) {
+export async function startOffice(context: ViewContext, root: HTMLElement, persistState = true, locale = createOfficeLocale(context)) {
+  const filters = () => [{ name: locale.t('Office 文件', 'Office files'), extensions }]
   const noticeHost = element('div', 'office-notice-host')
-  const notices = mountOfficeNotices(noticeHost)
+  const notices = mountOfficeNotices(noticeHost, locale)
   const content = element('div', 'office-content')
   const libraryHost = element('div', 'office-library-host')
   const editorHost = element('div', 'office-editor-host'); editorHost.hidden = true
@@ -39,11 +41,11 @@ export async function startOffice(context: ViewContext, root: HTMLElement, persi
   let chrome: ReturnType<typeof mountEditorChrome> | undefined
   let documentInfo = ''
   const run = (action: () => Promise<unknown>) => { void action().catch(error => notice(errorText(error), true)) }
-  const notice = (text: string, error = false) => notices.show(text, error, error && current ? [
-    { label: '另存为…', run: () => saveAs() },
-    ...(failed ? [{ label: '重试保存', run: () => save() }] : []),
-    { label: '重新加载', run: async () => { if (current) await openId(current.id) } },
-  ] : [])
+  const notice = (text: OfficeText, error = false, success = false) => notices.show(text, error, error && current ? [
+    { label: '另存为…', english: 'Save as…', run: () => saveAs() },
+    ...(failed ? [{ label: '重试保存', english: 'Retry save', run: () => save() }] : []),
+    { label: '重新加载', english: 'Reload', run: async () => { if (current) await openId(current.id) } },
+  ] : [], success)
   const command = async <T>(action: string, args: Record<string, Json> = {}): Promise<T> => {
     const result = await context.commands.execute(`${PLUGIN_ID}.manage`, { action, ...args }) as { ok: boolean, value?: Json, error?: string }
     if (!result.ok) throw new Error(result.error ?? '文档库操作失败。')
@@ -52,10 +54,10 @@ export async function startOffice(context: ViewContext, root: HTMLElement, persi
   const refresh = async () => {
     const [stored, recent] = await Promise.all([command<OfficeLibrary>('list'), context.documents.list()])
     documents = stored.documents
-    library?.update(documents, recent.filter(document => filters[0].extensions.includes(document.name.split('.').pop()?.toLowerCase() ?? '')))
+    library?.update(documents, recent.filter(document => extensions.includes(document.name.split('.').pop()?.toLowerCase() ?? '')))
   }
   const update = () => {
-    if (current) chrome?.update({ name: current.name, kind: current.kind, dirty, saving, failed, loading: !ready, location: current.local?.location ?? 'Office 文档库', local: !!current.local, writable: current.local?.writable ?? true })
+    if (current) chrome?.update({ name: current.name, kind: current.kind, dirty, saving, failed, loading: !ready, location: current.local?.location ?? '', local: !!current.local, writable: current.local?.writable ?? true })
     const info = { title: current?.name ?? 'Office', dirty: !!current && dirty }
     const signature = JSON.stringify(info)
     if (signature !== documentInfo && !disposed) {
@@ -162,7 +164,7 @@ export async function startOffice(context: ViewContext, root: HTMLElement, persi
     if (!dirty || !current) return !signal?.aborted
     if (current.local) {
       await backup().catch(error => notice(errorText(error), true))
-      const choice = await confirmLocalClose(root, current.name, signal)
+      const choice = await confirmLocalClose(root, locale, current.name, signal)
       if (choice === 'cancel') return false
       if (choice === 'discard') { if (current.local.writable) await context.documents.discardRecovery(current.local); return !signal?.aborted }
       try { await save(); return !dirty && !signal?.aborted }
@@ -171,7 +173,7 @@ export async function startOffice(context: ViewContext, root: HTMLElement, persi
     try { await save(); return !dirty && !signal?.aborted }
     catch (error) {
       notice(errorText(error), true)
-      const choice = await confirmLeaving(root, errorText(error), signal)
+      const choice = await confirmLeaving(root, locale, errorText(error), signal)
       if (choice === 'discard') return !signal?.aborted
       if (choice === 'export' && editor) return await context.resources.saveFile({ name: current.name, data: await editor.save() }) && !signal?.aborted
       return false
@@ -228,14 +230,14 @@ export async function startOffice(context: ViewContext, root: HTMLElement, persi
     const toolbar = element('div', 'office-chrome-host')
     const canvas = element('div', 'office-editor-canvas')
     page.append(toolbar, canvas); editorHost.append(page)
-    chrome = mountEditorChrome(toolbar, { name: document.name, kind: document.kind, dirty, saving: false, failed: false, loading: true, location: document.local?.location ?? 'Office 文档库', local: !!document.local, writable: document.local?.writable ?? true }, {
+    chrome = mountEditorChrome(toolbar, { name: document.name, kind: document.kind, dirty, saving: false, failed: false, loading: true, location: document.local?.location ?? '', local: !!document.local, writable: document.local?.writable ?? true }, {
       back: showHome, save, saveAs, copy, reopen: async () => { if (current) await openId(current.id) },
       reveal: async () => { if (current?.local) await context.documents.reveal(current.local) },
       error: error => notice(errorText(error), true),
-    })
+    }, locale)
     const recovered = document.local?.recovery ?? false
     const options: OfficeEditorOptions = {
-      context: Object.create(context, { signal: { value: signal } }) as ViewContext, container: canvas, bytes, name: document.name,
+      context: Object.create(context, { signal: { value: signal } }) as ViewContext, locale, container: canvas, bytes, name: document.name,
       captureReference: reference => agent.capture(reference),
       onSaveRequest: () => {
         if (disposed || sessionGeneration !== generation) return Promise.reject(new Error('文档会话已失效。'))
@@ -310,9 +312,9 @@ export async function startOffice(context: ViewContext, root: HTMLElement, persi
     const bytes = await context.documents.read(document, { signal: context.signal })
     if (bytes.length > 64 * 1024 * 1024) throw new Error('此文件超过 Office 的 64 MB 文件上限。')
     if (!document.writable) {
-      const approved = await dialog(root, '原文件不可编辑', '文件只读或已在其他页面打开。可以创建独立草稿，保存时选择新位置。', { confirm: '编辑副本' })
+      const approved = await confirmEditCopy(root, locale, context.signal)
       await context.documents.close(document)
-      if (!approved) return
+      if (approved !== 'copy') return
       const draft = await context.documents.create({ name: document.name, data: bytes, signal: context.signal })
       await mount(localDocument(draft), bytes)
     } else if (/\.csv$/i.test(document.name)) {
@@ -334,7 +336,7 @@ export async function startOffice(context: ViewContext, root: HTMLElement, persi
     }
   }
   const pick = () => openingTask(async () => {
-    const document = await context.documents.pick({ filters })
+    const document = await context.documents.pick({ filters: filters() })
     if (document) await openLocal(document)
   })
   async function create(kind: OfficeKind, requestedName?: string) {
@@ -343,11 +345,11 @@ export async function startOffice(context: ViewContext, root: HTMLElement, persi
     const file = await context.resources.createFile({ name, data: bytes, mimeType: MIME[kind] })
     const document = await command<OfficeDocument>('add', { resourceId: file.id, name })
     try { await openLibrary(document) }
-    catch (error) { notice(`文件已创建，但暂时无法打开：${errorText(error)} 请从文档库重新打开。`, true) }
+    catch (error) { notice(({ t, message }) => t(`文件已创建，但暂时无法打开：${errorText(error)} 请从文档库重新打开。`, `File created, but it could not be opened: ${message(errorText(error))} Reopen it from the library.`), true) }
     await refresh()
   }
   const importFiles = async () => {
-    const files = await context.resources.pickFiles({ filters, multiple: true })
+    const files = await context.resources.pickFiles({ filters: filters(), multiple: true })
     for (const selected of files) {
       let file: LocalFile
       if (/\.csv$/i.test(selected.name)) {
@@ -356,7 +358,7 @@ export async function startOffice(context: ViewContext, root: HTMLElement, persi
       } else file = await context.resources.importFile(selected)
       await command('add', { resourceId: file.id, name: file.name })
     }
-    await refresh(); if (files.length) notice(`已创建 ${files.length} 份文档库副本。`)
+    await refresh(); if (files.length) notice(({ t }) => t(`已创建 ${files.length} 份文档库副本。`, files.length === 1 ? 'Created a library copy.' : `Created ${files.length} library copies.`), false, true)
   }
   const closeGuard = context.onBeforeClose(prepareLeave)
   const keydown = (event: KeyboardEvent) => {
@@ -385,7 +387,7 @@ export async function startOffice(context: ViewContext, root: HTMLElement, persi
     const version = versionId ? document.versions.find(item => item.id === versionId) : document.versions[0]
     if (!version) throw new Error('版本已不存在。')
     await context.resources.saveFile({ name: document.name, data: await read(version.file) })
-  }, run })
+  }, run }, locale)
   update(); await refresh()
   try {
     const requested = initial.create && typeof initial.create === 'object' && !Array.isArray(initial.create) ? initial.create : undefined

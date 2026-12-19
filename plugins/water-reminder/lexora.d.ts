@@ -37,7 +37,7 @@ export interface HitRegion { id: string, label: string, rect: Rect }
 export interface ExtensionContext {
   readonly extension: { readonly id: string, readonly version: string, readonly apiVersion: 1 | 2 | 3 }
   readonly subscriptions: { add: <T extends Disposable>(disposable: T) => T }
-  readonly commands: { register: (id: string, execute: (context: { resource: Resource | null, arguments: Json, invocation: CommandInvocation | null }) => Json | void | Promise<Json | void>) => Disposable }
+  readonly commands: { register: (id: string, execute: (context: { language?: 'zh-CN' | 'en-US', resource: Resource | null, arguments: Json, invocation: CommandInvocation | null }) => Json | void | Promise<Json | void>) => Disposable }
   readonly placements: { show: (id: string, options?: string | PlacementOptions) => Promise<string>, hide: (id: string, options?: string | PlacementOptions) => Promise<string | null> }
   readonly workbench: { readonly panes: readonly PaneSnapshot[], onPanesChange: (listener: (panes: readonly PaneSnapshot[]) => void) => Disposable }
   readonly interactions: { start: (title: string) => Promise<Interaction> }
@@ -121,6 +121,7 @@ export interface ViewContext {
   readonly resources: LocalResourceApi
   readonly network: NetworkApi
   readonly commands: { execute: (command: string, args?: Json) => Promise<Json> }
+  setDocumentInfo?: (info: { title: string, dirty: boolean }) => Promise<void>
   setPresentation: (presentation: ViewPresentation) => Promise<void>
   setState: (state: Json) => Promise<void>
   setActive: (active: boolean) => Promise<void>

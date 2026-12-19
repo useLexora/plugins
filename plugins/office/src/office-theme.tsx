@@ -1,9 +1,15 @@
-import { useLayoutEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { App, ConfigProvider, theme, type ThemeConfig } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
+import enUS from 'antd/locale/en_US'
+import { defaultLocale, type OfficeLocale } from './office-locale'
 
-export function OfficeTheme({ host, children }: { host: HTMLElement; children: ReactNode }) {
+const LocaleContext = createContext({ locale: defaultLocale, language: defaultLocale.getLanguage() })
+export const useOfficeLocale = () => useContext(LocaleContext)
+
+export function OfficeTheme({ host, children, locale }: { host: HTMLElement; children: ReactNode; locale: OfficeLocale }) {
+  const language = useSyncExternalStore(locale.subscribe, locale.getLanguage)
   const [config, setConfig] = useState<ThemeConfig>({})
   useLayoutEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)')
@@ -33,5 +39,5 @@ export function OfficeTheme({ host, children }: { host: HTMLElement; children: R
     media.addEventListener('change', update)
     return () => { observer.disconnect(); media.removeEventListener('change', update); cancelAnimationFrame(transitionFrame); delete host.dataset.themeUpdating }
   }, [host])
-  return <ConfigProvider button={{ autoInsertSpace: false }} locale={zhCN} theme={config} getPopupContainer={() => host}><App className="office-react-app" message={{ getContainer: () => host }}>{children}</App></ConfigProvider>
+  return <LocaleContext.Provider value={{ locale, language }}><ConfigProvider button={{ autoInsertSpace: false }} locale={language === 'en-US' ? enUS : zhCN} theme={config} getPopupContainer={() => host}><App className="office-react-app" message={{ getContainer: () => host }}>{children}</App></ConfigProvider></LocaleContext.Provider>
 }

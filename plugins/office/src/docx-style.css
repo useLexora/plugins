@@ -23,8 +23,8 @@
   min-height: 0;
 }
 
-.office-docx-editor [data-tip^="新建标签"],
-.office-docx-editor .rb-split-wrap:has([data-tip^="切换到其他标签"]){display:none!important}
+.office-docx-editor :is([data-tip^="新建标签"], [data-tip^="New tab" i]),
+.office-docx-editor .rb-split-wrap:has([data-tip^="切换到其他标签"], [data-tip^="Switch to another tab" i]){display:none!important}
 
 .office-docx-editor .autosave-toggle{display:none!important}
 

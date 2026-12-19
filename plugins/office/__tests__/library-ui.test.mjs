@@ -292,7 +292,7 @@ test('版本抽屉目标外部删除后关闭，Ctrl+F恢复搜索焦点', { tim
     await page.screenshot({ path: path.join(output, 'library-drawer.png') })
     await page.evaluate(() => { window.documents = window.documents.filter(doc => doc.id !== 'doc-33'); window.refreshLibrary() })
     await expect(drawer).toBeHidden()
-    await page.getByRole('button', { name: '全部文件', exact: true }).focus()
+    await page.getByRole('button', { name: '文档库', exact: true }).focus()
     await page.keyboard.press('Control+f')
     await expect(page.getByRole('textbox', { name: '搜索文件', exact: true })).toBeFocused()
     assert.deepEqual(run.errors, [])

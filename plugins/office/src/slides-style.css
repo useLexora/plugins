@@ -9,7 +9,7 @@
 
 .office-slides-editor .stage-ai-bar{display:none!important}
 
-.office-slides-editor [data-tip^="自定义放映"]{display:none!important}
+.office-slides-editor :is([data-tip^="自定义放映"], [data-tip^="Custom slide show" i]){display:none!important}
 
 .office-slides-editor .ai-ask-trigger,.office-slides-editor .ai-ask-pop{display:none!important}
 

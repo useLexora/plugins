@@ -1,7 +1,8 @@
 import { CommandType, ICommandService, type Injector } from '@univerjs/core'
 import { ComponentManager, ContextMenuPosition, IContextMenuService, IMenuManagerService, IMessageService, MenuItemType, type IValueOption } from '@univerjs/ui'
 import { createElement } from 'react'
-import { BehaviorSubject, Observable, map, shareReplay, switchMap } from 'rxjs'
+import { BehaviorSubject, combineLatest, Observable, map, shareReplay, switchMap } from 'rxjs'
+import { defaultLocale } from './office-locale'
 import type { ReferenceCapture, ReferenceChoice } from './lexora'
 import type { OfficeEditorAssistant, OfficeEditorOptions, OfficeEditorReference } from './office-editor-types'
 
@@ -11,6 +12,11 @@ interface MenuState {
 }
 
 export function installSheetsReferenceMenu(options: OfficeEditorOptions, assistant: OfficeEditorAssistant, injector: Injector) {
+  const locale = options.locale ?? defaultLocale
+  const language$ = new Observable<void>(subscriber => {
+    subscriber.next()
+    return locale.subscribe(() => subscriber.next())
+  })
   const menus = injector.get(IMenuManagerService)
   const contextMenu = injector.get(IContextMenuService)
   const commandId = 'office.operation.reference'
@@ -66,11 +72,11 @@ export function installSheetsReferenceMenu(options: OfficeEditorOptions, assista
       if (selected && !selected.claimed) release(selected.capture)
     }
   })), shareReplay({ bufferSize: 1, refCount: true }))
-  const selections = state$.pipe(map(({ capture, error }): IValueOption[] => capture ? [
+  const selections = combineLatest([state$, language$]).pipe(map(([{ capture, error }]): IValueOption[] => capture ? [
     ...capture.targets.map(target => ({ label: target.label, params: { captureId: capture.id, choice: { kind: 'view', id: target.id } } })),
-    { label: '新建任务并引用', params: { captureId: capture.id, choice: { kind: 'new-task' } } },
-    ...(capture.clipboard ? [{ label: '复制引用', params: { captureId: capture.id, choice: { kind: 'clipboard' } } }] : []),
-  ] : [{ label: error ?? '准备引用…', disabled: true }]))
+    { label: 'office.newTask', params: { captureId: capture.id, choice: { kind: 'new-task' } } },
+    ...(capture.clipboard ? [{ label: 'office.copy', params: { captureId: capture.id, choice: { kind: 'clipboard' } } }] : []),
+  ] : [{ label: error ? locale.message(error) : 'office.preparing', disabled: true }]))
   const command = injector.get(ICommandService).registerCommand({
     id: commandId,
     type: CommandType.OPERATION,
@@ -84,7 +90,7 @@ export function installSheetsReferenceMenu(options: OfficeEditorOptions, assista
         if (!await options.context.references.commit(selected.capture.id, choice)) throw new Error('来源或目标已变化，请重新打开菜单。')
         return true
       } catch (error) {
-        if (!disposed) injector.get(IMessageService).show({ content: error instanceof Error ? error.message : String(error) })
+        if (!disposed) injector.get(IMessageService).show({ content: locale.message(error instanceof Error ? error.message : String(error)) })
         return false
       } finally { release(selected.capture) }
     },
@@ -93,13 +99,13 @@ export function installSheetsReferenceMenu(options: OfficeEditorOptions, assista
     menus.mergeMenu({ [position]: { 'office-reference': {
       order: 1,
       'office.reference.select': { order: 0, menuItemFactory: () => ({
-        id: 'office.reference.select', title: '引用', icon: 'OfficeReferenceIcon', type: MenuItemType.SELECTOR,
+        id: 'office.reference.select', title: 'office.reference', icon: 'OfficeReferenceIcon', type: MenuItemType.SELECTOR,
         selections, selectionsCommandId: commandId,
         disabled$: state$.pipe(map(state => !state.capture && !state.error)),
         hidden$: state$.pipe(map(state => !!state.capture?.defaultId)),
       }) },
       'office.reference.direct': { order: 1, menuItemFactory: () => ({
-        id: 'office.reference.direct', title: '引用', icon: 'OfficeReferenceIcon', type: MenuItemType.BUTTON_SELECTOR,
+        id: 'office.reference.direct', title: 'office.reference', icon: 'OfficeReferenceIcon', type: MenuItemType.BUTTON_SELECTOR,
         commandId, selections, selectionsCommandId: commandId,
         params: () => ({ captureId: current?.capture.id }),
         hidden$: state$.pipe(map(state => !state.capture?.defaultId)),
@@ -121,7 +127,7 @@ export function installSheetsReferenceMenu(options: OfficeEditorOptions, assista
     if (!contextMenu.visible) return
     const menu = event.target.closest('[data-u-context-menu-submenu],section.univer-popup')
     if (!menu) return
-    if (event.key === 'ArrowRight' && event.target.closest('button')?.textContent?.trim() === '引用') {
+    if (event.key === 'ArrowRight' && event.target.closest('button')?.textContent?.trim() === locale.t('引用', 'Reference')) {
       event.preventDefault(); event.stopPropagation()
       event.target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
       focusWhenVisible('[data-u-context-menu-submenu] button:not(:disabled)')

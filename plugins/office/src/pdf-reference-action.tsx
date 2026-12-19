@@ -1,9 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { defaultLocale } from './office-locale'
 import { createPortal } from 'react-dom'
 import type { ReferenceCapture, ReferenceChoice } from './lexora'
 import type { OfficeEditorAssistant, OfficeEditorOptions } from './office-editor-types'
 
 export function PdfReferenceAction({ options, assistant }: { options: OfficeEditorOptions; assistant: OfficeEditorAssistant }) {
+  const locale = options.locale ?? defaultLocale
+  const language = useSyncExternalStore(locale.subscribe, locale.getLanguage)
+  const { t } = locale
   const [capture, setCapture] = useState<ReferenceCapture>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -80,19 +84,19 @@ export function PdfReferenceAction({ options, assistant }: { options: OfficeEdit
     const box = menu.current.getBoundingClientRect()
     setPosition({ left: Math.max(8, Math.min(anchor.left, innerWidth - box.width - 8)), top: Math.max(8, anchor.bottom + box.height + 6 <= innerHeight - 8 ? anchor.bottom + 6 : anchor.top - box.height - 6) })
     menu.current.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
-  }, [capture, error])
+  }, [capture, error, language])
   const choices: { label: string; choice: ReferenceChoice }[] = capture ? [
     ...capture.targets.map(target => ({ label: target.label, choice: { kind: 'view' as const, id: target.id } })),
-    { label: '新建任务并引用', choice: { kind: 'new-task' } },
-    ...(capture.clipboard ? [{ label: '复制引用', choice: { kind: 'clipboard' as const } }] : []),
+    { label: t('新建任务并引用', 'Reference in a new task'), choice: { kind: 'new-task' } },
+    ...(capture.clipboard ? [{ label: t('复制引用', 'Copy reference'), choice: { kind: 'clipboard' as const } }] : []),
   ] : []
   return <span ref={host} className="office-pdf-reference-action" aria-busy={busy}>
     <button type="button" className="office-pdf-quote" disabled={busy} onClick={() => void open(false)}>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M10 7H4v6h6V7Zm10 0h-6v6h6V7ZM10 13c0 3-2 5-5 5m15-5c0 3-2 5-5 5" /></svg>
-      {busy ? '引用中…' : '引用'}
+      {busy ? t('引用中…', 'Referencing…') : t('引用', 'Reference')}
     </button>
-    <button type="button" disabled={busy} aria-label="引用到其他位置" aria-haspopup="menu" aria-expanded={!!capture} onClick={() => void open(true)}>▾</button>
-    {(capture || error) && createPortal(<div ref={menu} className="thumb-menu office-pdf-reference-menu" role={error ? 'alert' : 'menu'} aria-label={error ? undefined : '引用到'} style={position} onMouseDown={event => event.preventDefault()} onKeyDown={event => {
+    <button type="button" disabled={busy} aria-label={t('引用到其他位置', 'Reference elsewhere')} aria-haspopup="menu" aria-expanded={!!capture} onClick={() => void open(true)}>▾</button>
+    {(capture || error) && createPortal(<div ref={menu} className="thumb-menu office-pdf-reference-menu" role={error ? 'alert' : 'menu'} aria-label={error ? undefined : t('引用到', 'Reference in')} style={position} onMouseDown={event => event.preventDefault()} onKeyDown={event => {
       if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
       const buttons = [...menu.current!.querySelectorAll('button')]
       if (!buttons.length) return
@@ -101,7 +105,7 @@ export function PdfReferenceAction({ options, assistant }: { options: OfficeEdit
       const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length
       buttons[next]?.focus()
     }}>
-      {error ? <p>{error}</p> : choices.map((item, index) => <button type="button" role="menuitem" key={index} title={item.label} onClick={() => void perform(item.choice)}>{item.label}</button>)}
+      {error ? <p>{locale.message(error)}</p> : choices.map((item, index) => <button type="button" role="menuitem" key={index} title={item.label} onClick={() => void perform(item.choice)}>{item.label}</button>)}
     </div>, options.container)}
   </span>
 }

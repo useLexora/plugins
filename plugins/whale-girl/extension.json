@@ -4,7 +4,22 @@
   "name": "鲸鱼娘",
   "author": "Lexora",
   "description": "海盐与深海两款主题，搭配蓝靛配色与鲸鱼娘角色插画。",
-  "version": "1.0.1",
+  "localizations": {
+    "en-US": {
+      "name": "Whale Girl",
+      "description": "Two indigo themes, Sea Salt and Deep Sea, with Whale Girl illustrations.",
+      "tags": [
+        "Themes",
+        "Whale Girl",
+        "DeepSeek"
+      ],
+      "themeLabels": {
+        "lexora.whale-girl.sea-light": "Whale Girl · Sea Salt",
+        "lexora.whale-girl.deep-dark": "Whale Girl · Deep Sea"
+      }
+    }
+  },
+  "version": "1.0.3",
   "icon": "icon.svg",
   "apiVersion": 3,
   "engines": {

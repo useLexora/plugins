@@ -1,3 +1,4 @@
+import type { OfficeLocale } from './office-locale'
 import type { Json, ReferenceCapture, ViewContext } from './lexora'
 
 export interface OfficeEditorReference {
@@ -55,6 +56,7 @@ export interface OfficeEditorAssistant {
 
 export interface OfficeEditorOptions {
   context: ViewContext
+  locale?: OfficeLocale
   container: HTMLElement
   bytes: Uint8Array
   name: string

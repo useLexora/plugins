@@ -14,5 +14,14 @@ export function activate(context: ExtensionContext) {
     const schedule = await context.schedules.set({ id: scheduleId, command: `${id}.notify`, enabled: input.enabled, intervalMinutes: input.intervalMinutes })
     return { enabled: schedule.enabled, intervalMinutes: schedule.intervalMinutes, nextRunAt: schedule.nextRunAt }
   }))
-  context.subscriptions.add(context.commands.register(`${id}.notify`, () => context.notifications.show({ title: '该喝水啦', body: '放下手边的事情，喝杯水，稍微活动一下吧。' })))
+  context.subscriptions.add(context.commands.register(`${id}.language`, async ({ language, arguments: input }) => {
+    if (!language && (input === 'zh-CN' || input === 'en-US') && input !== await context.storage.get())
+      await context.storage.set(input)
+  }))
+  context.subscriptions.add(context.commands.register(`${id}.notify`, async ({ language, arguments: input }) => {
+    const locale = language ?? (typeof input === 'string' ? input : await context.storage.get())
+    return context.notifications.show(locale === 'en-US'
+      ? { title: 'Time for water', body: 'Take a short break, have some water and stretch.' }
+      : { title: '该喝水啦', body: '放下手边的事情，喝杯水，稍微活动一下吧。' })
+  }))
 }
