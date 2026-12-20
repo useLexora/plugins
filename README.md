@@ -16,6 +16,7 @@ Lexora 插件源码与插件市场目录，汇集官方插件和社区作品，�
 | [任务残留清理](plugins/legacy-task-cleanup) | Lexora | 清理旧版已移除任务的本地残留，不影响现有任务和外部文件。 |
 | [Lexora Office](plugins/office) | Lexora | 编辑本地 Word、Excel、PowerPoint 和 PDF 文件，支持选区引用、任务协作与文档库。 |
 | [Lexora Local Models](plugins/local-models) | Lexora | 发现、下载和运行本地模型，支持对话、图像理解、语音转写、朗读、图像生成与文字识别。 |
+| [Git](plugins/git) | Lexora | 在文件管理中查看、暂存和提交更改，从「＋」菜单打开提交图。 |
 | [多 Shell · 命令执行](plugins/multi-shell) | Lexora | 检测本机命令解释器，配置启用状态、路径与优先级；命令仍由 Lexora 核心受控执行。 |
 | [Lexora 主题](plugins/themes) | Lexora | 提供经典、森林、鸢尾、玫瑰与琥珀五组主题，各含浅色和深色。 |
 | [鲸鱼娘](plugins/whale-girl) | Lexora | 海盐与深海两款主题，搭配蓝靛配色与鲸鱼娘角色插画。 |

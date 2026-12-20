@@ -1,0 +1,105 @@
+* { box-sizing: border-box; }
+:is(.changes, .area, .message)::-webkit-scrollbar {
+  height: 5px;
+  width: 5px;
+}
+:is(.changes, .area, .message)::-webkit-scrollbar-button {
+  display: none;
+}
+:is(.changes, .area, .message)::-webkit-scrollbar-thumb {
+  border-radius: 5px;
+  background: transparent;
+}
+:is(.changes, .area, .message):is(:hover, :focus-visible)::-webkit-scrollbar-thumb {
+  background: var(--lexora-border-strong);
+}
+:is(.changes, .area, .message):is(:hover, :focus-visible)::-webkit-scrollbar-thumb:hover {
+  background: var(--lexora-disabled);
+}
+.resource-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  flex: none;
+}
+html, body, main { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+body { font: 12px var(--lexora-font-ui, sans-serif); color: var(--lexora-fg); background: var(--lexora-surface); }
+button { display: flex; gap: 6px; align-items: center; background: transparent; color: inherit; font: inherit; border: 0; cursor: pointer; text-align: left; padding: 0; }
+button:enabled:hover { background: var(--lexora-hover); }
+button:focus-visible { outline: 1px solid var(--lexora-focus); outline-offset: -1px; }
+button:disabled { cursor: default; opacity: 0.7; }
+svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.repository { display: flex; flex-direction: column; height: 100%; container-type: inline-size; }
+.toolbar { display: flex; align-items: center; padding: 0 6px 0 10px; height: 35px; flex: none; gap: 5px; color: var(--lexora-muted); }
+.action { width: 24px; height: 24px; flex: none; justify-content: center; border-radius: 5px; }
+.action:hover { color: var(--lexora-fg); }
+.action { position: relative; }
+.action:hover::after { position: absolute; content: attr(aria-label); z-index: 2; top: calc(100% + 4px); right: 0; white-space: nowrap; font-size: 11px; border-radius: 5px; color: var(--lexora-fg); background: var(--lexora-raised); box-shadow: 0 3px 12px #0002; border: 1px solid var(--lexora-border); padding: 4px 7px; pointer-events: none; animation: tooltip .12s .38s both; }
+@keyframes tooltip { from { opacity: 0; } to { opacity: 1; } }
+.branch-name, .name, .author, .parent { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.branch-name, .status, .hash, .name, .parent { font-family: var(--lexora-font-mono, monospace); }
+.branch-name { color: var(--lexora-fg); flex: 1; }
+.actions:empty, .notice:empty { display: none; }
+.area { flex: 1; min-height: 0; overflow: auto; }
+.notice { color: var(--lexora-muted); padding: 5px 12px; }
+.problem { color: var(--lexora-danger, #cd5048); }
+[data-git-view="changes"] .area { display: flex; flex-direction: column; overflow: hidden; }
+.commit-form { flex: none; display: grid; gap: 7px; padding: 0 9px 9px; }
+.message { resize: none; min-height: 29px; min-width: 0; border: 1px solid var(--lexora-border); padding: 5px 7px; border-radius: 5px; font: inherit; line-height: 17px; color: inherit; background: var(--lexora-background); }
+.message:focus { outline: none; border-color: var(--lexora-focus); }
+.message::placeholder { color: var(--lexora-muted); }
+.submit { background: var(--lexora-accent-solid); color: var(--lexora-on-accent, white); gap: 5px; justify-content: center; height: 27px; border-radius: 5px; }
+.submit:enabled:hover { background: var(--lexora-accent-hover); }
+.submit:disabled { opacity: 0.52; }
+.changes { flex: 1; min-height: 0; overflow: auto; }
+.content { position: relative; }
+.row { display: flex; align-items: center; width: 100%; height: 26px; position: absolute; padding-right: 7px; user-select: none; }
+.hit { min-width: 0; flex: 1; height: 100%; overflow: hidden; }
+.hit:focus-visible { outline: none; }
+.row:has(.hit:focus-visible) { box-shadow: inset 0 0 0 1px var(--lexora-focus); }
+.hit.deleted .name { text-decoration: line-through; }
+.row:is(:hover, :has(:focus-visible)) { background: var(--lexora-hover); }
+.hit:enabled:hover { background: transparent; }
+.tools, .actions { display: flex; flex: none; align-items: center; }
+.tools { width: 0; overflow: hidden; }
+.tools:not(:empty) { margin-left: 4px; }
+.row:is(:hover, :has(:focus-visible)) .tools { width: auto; overflow: visible; }
+.tools .action { width: 21px; height: 21px; color: var(--lexora-muted); border-radius: 4px; }
+.tools .action:hover { background: var(--lexora-pressed); color: var(--lexora-fg); }
+.tools .action:has(.discard):hover { color: var(--lexora-danger); }
+.tools .action svg { height: 15px; width: 15px; }
+.status { width: 15px; text-align: center; }
+.changes[aria-busy] .tools { pointer-events: none; }
+.group { background: var(--lexora-subtle); }
+.group .name { font-family: inherit; }
+.count, .status { margin-left: auto; font-size: 11px; flex: none; }
+.count { background: var(--lexora-hover); border-radius: 12px; padding: 1px 6px; }
+.parent { max-width: 42%; font-size: 10px; }
+.parent, .count, .date, .author, .hash { color: var(--lexora-muted); }
+.arrow { width: 13px; color: var(--lexora-muted); }
+[aria-expanded=true] .arrow { transform: rotate(90deg); }
+svg.folder { color: #89a1af; }
+svg.file { color: var(--lexora-accent-solid); }
+[data-status="M"] { color: #bd8035; }
+[data-status="A"], [data-status="?"] { color: #309565; }
+[data-status="D"], [data-status="U"] { color: #c75959; }
+.log { min-width: calc(var(--graph-width) + 132px); border-top: 1px solid var(--lexora-border); }
+.commit { display: grid; width: 100%; grid-template-columns: var(--graph-width) minmax(0, 1fr) minmax(50px, 14%) 105px 62px; padding-right: 8px; height: 32px; }
+.commit .name { font-family: inherit; }
+.commit svg { width: var(--graph-width); height: 32px; stroke-width: 1.7; }
+.commit circle { stroke: var(--lexora-surface); }
+.commit[aria-expanded=true] { background: var(--lexora-selected); }
+.ref { padding: 2px 6px; border-radius: 4px; margin-right: 6px; background: color-mix(in srgb, var(--lexora-accent-solid) 13%, transparent); font-size: 11px; }
+.detail { padding: 8px 16px; overflow-wrap: anywhere; background: var(--lexora-subtle); }
+@container (max-width: 540px) {
+  .commit { grid-template-columns: var(--graph-width) minmax(0, 1fr) 62px; }
+  .commit .author, .commit .date { display: none; }
+}
+@container (max-width: 300px) {
+  .commit { grid-template-columns: var(--graph-width) minmax(0, 1fr); }
+  .commit .hash { display: none; }
+}
+@container (max-width: 175px) {
+  .row { gap: 4px; padding-right: 6px; }
+  .toolbar { gap: 3px; padding-left: 6px; }
+}

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    @media (max-width: 24px) {
+      .branch { stroke-width: 4; }
+      .branch circle { r: 5.25px; }
+    }
+  </style>
+  <defs>
+    <clipPath id="tile">
+      <rect width="64" height="64" rx="18"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <path fill="#fe7d61" d="M0 0h64v64H0z"/>
+    <path fill="#feac4c" d="M64 1C47 10.4 35 26.8 26 46V64H64Z"/>
+    <path fill="#f35153" d="M0 34.3C23 34.3 45.6 45.7 53.5 65H0Z"/>
+  </g>
+  <g class="branch" stroke="#fff" stroke-width="2.75">
+    <path d="M26 20.25v23M26 35c7.5 0 12.5-2.2 15.4-7"/>
+    <circle cx="26" cy="16" r="4.25"/>
+    <circle cx="26" cy="47.5" r="4.25"/>
+    <circle cx="43.5" cy="24.5" r="4.1"/>
+  </g>
+</svg>
