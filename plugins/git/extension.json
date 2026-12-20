@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "format": "source",
+  "id": "lexora.git",
+  "name": "Git",
+  "description": "查看变更和提交图，暂存、取消暂存、丢弃更改并提交。",
+  "author": "Lexora",
+  "version": "1.0.0",
+  "apiVersion": 4,
+  "engines": {
+    "lexora": ">=0.26.1"
+  },
+  "categories": [
+    "开发工具"
+  ],
+  "icon": "icon.svg",
+  "localizations": {
+    "en-US": {
+      "description": "Review changes and history, stage, unstage, discard and commit.",
+      "launcherTitles": {
+        "lexora.git.changes": "Source Control",
+        "lexora.git.graph": "Git"
+      },
+      "settings": {
+        "lexora.git.program": {
+          "title": "Git executable"
+        }
+      }
+    }
+  },
+  "permissions": {
+    "repositoryWrite": true,
+    "data": [
+      "repository.changes",
+      "repository.history"
+    ]
+  },
+  "contributes": {
+    "views": [
+      {
+        "id": "lexora.git.status",
+        "title": "源代码管理",
+        "entry": "changes.ts",
+        "resource": "none"
+      },
+      {
+        "id": "lexora.git.history",
+        "title": "Git Graph",
+        "entry": "graph.ts",
+        "resource": "none"
+      }
+    ],
+    "launchers": [
+      {
+        "id": "lexora.git.changes",
+        "title": "源代码管理",
+        "view": "lexora.git.status",
+        "target": "files.sidebar"
+      },
+      {
+        "id": "lexora.git.graph",
+        "title": "Git",
+        "view": "lexora.git.history",
+        "target": "resource.menu"
+      }
+    ],
+    "settings": {
+      "modules": [
+        {
+          "id": "lexora.git.settings",
+          "title": "Git",
+          "section": "integrations",
+          "order": 1000
+        }
+      ],
+      "groups": [
+        {
+          "id": "lexora.git.program",
+          "module": "lexora.git.settings",
+          "title": "Git 程序",
+          "program": "git"
+        }
+      ]
+    }
+  }
+}
