@@ -37,7 +37,7 @@
   "dataVersion": 2,
   "apiVersion": 3,
   "engines": {
-    "lexora": ">=0.14.0"
+    "lexora": ">=0.15.0"
   },
   "entry": "extension.ts",
   "icon": "icon.svg",

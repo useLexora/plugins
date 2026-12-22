@@ -23,7 +23,7 @@
   "icon": "icon.svg",
   "apiVersion": 3,
   "engines": {
-    "lexora": ">=0.13.0"
+    "lexora": ">=0.15.0"
   },
   "categories": [
     "主题"
