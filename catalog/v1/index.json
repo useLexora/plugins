@@ -17,10 +17,22 @@
           "提醒",
           "健康"
         ],
-        "version": "1.1.2",
+        "localizations": {
+          "en-US": {
+            "name": "Water Reminder",
+            "description": "Get a desktop notification at your chosen interval to take a break and drink some water.",
+            "tags": [
+              "Water",
+              "Reminders",
+              "Health"
+            ]
+          }
+        },
+        "version": "1.1.3",
         "apiVersion": 3,
+        "executionScope": "desktop",
         "engines": {
-          "lexora": ">=0.9.1"
+          "lexora": ">=0.15.0"
         },
         "format": "compiled",
         "entry": "extension.js",
@@ -54,6 +66,11 @@
               "hidden": true
             },
             {
+              "id": "lexora.water-reminder.language",
+              "title": "同步提醒语言",
+              "hidden": true
+            },
+            {
               "id": "lexora.water-reminder.notify",
               "title": "喝水提醒：发送测试通知",
               "hidden": true
@@ -74,7 +91,7 @@
           "launchers": [],
           "placements": [],
           "navigation": {
-            "title": "喝水提醒",
+            "title": "喝水提醒小助手",
             "view": "lexora.water-reminder.settings"
           }
         }
@@ -82,9 +99,9 @@
       "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIj4KICA8cmVjdCB4PSIyIiB5PSIyIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHJ4PSIxNiIgZmlsbD0iI0U1RjFFRiIvPgogIDxwYXRoIGQ9Ik00MyAyNmg0YTggOCAwIDAgMSAwIDE2aC01IiBzdHJva2U9IiMzNjdCNzkiIHN0cm9rZS13aWR0aD0iMyIvPgogIDxwYXRoIGQ9Ik0xNSAyM2gyOGwtMiAyNGE2IDYgMCAwIDEtNiA1SDIzYTYgNiAwIDAgMS02LTVsLTItMjRaIiBmaWxsPSIjRkZGREY4IiBzdHJva2U9IiMzNjdCNzkiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0xNyAzNGM4LTUgMTcgNSAyNCAwbC0xIDEyYTUgNSAwIDAgMS01IDRIMjNhNSA1IDAgMCAxLTUtNGwtMS0xMloiIGZpbGw9IiM4Q0NBQzgiLz4KICA8cGF0aCBkPSJNMjIgNDB2NSIgc3Ryb2tlPSIjRUZGQUY3IiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0zMCAxMGMtMiAzLTUgNi01IDhhNSA1IDAgMCAwIDEwIDBjMC0yLTMtNS01LThaIiBmaWxsPSIjNTI5QjlBIi8+CiAgPHBhdGggZD0iTTIzIDU2aDEzIiBzdHJva2U9IiNCQ0Q4RDMiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPgo=",
       "repository": "https://github.com/useLexora/plugins",
       "artifact": {
-        "url": "https://github.com/useLexora/plugins/releases/download/water-reminder-v1.1.2/water-reminder-1.1.2.lexora-extension",
-        "sha256": "16b3902e8d091657e625bb838dd652d7a3e52c64c070903d7f11e23398031d5d",
-        "size": 6574
+        "url": "https://github.com/useLexora/plugins/releases/download/water-reminder-v1.1.3/water-reminder-1.1.3.lexora-extension",
+        "sha256": "edc39394fdaffb7fc8c089adeeb284fe307f7858e3c88a07ee6113aa568b2d01",
+        "size": 7742
       }
     },
     {
@@ -103,10 +120,39 @@
           "自动命名",
           "AI"
         ],
-        "version": "1.4.1",
+        "localizations": {
+          "en-US": {
+            "name": "Auto Task Titles",
+            "description": "Name tasks from the first meaningful message. Keep manual titles and optionally update automatic titles when the goal changes.",
+            "tags": [
+              "Task titles",
+              "Auto naming",
+              "AI"
+            ],
+            "settings": {
+              "lexora.auto-title.naming": {
+                "title": "Auto Task Titles"
+              },
+              "lexora.auto-title.enabled": {
+                "title": "Enable automatic titles",
+                "description": "Only new tasks get automatic titles. Greetings are skipped until you describe the task. Repeatedly truncated responses stop retries for that task."
+              },
+              "lexora.auto-title.model": {
+                "title": "Title generation model",
+                "description": "Leave blank to use the model selected for the task."
+              },
+              "lexora.auto-title.update-on-goal-change": {
+                "title": "Update titles when the goal changes",
+                "description": "Make one extra model call after each reply to check for a significant change in the task goal. Only automatic titles can change."
+              }
+            }
+          }
+        },
+        "version": "1.4.2",
         "apiVersion": 3,
+        "executionScope": "desktop",
         "engines": {
-          "lexora": ">=0.14.0"
+          "lexora": ">=0.15.0"
         },
         "format": "compiled",
         "entry": "extension.js",
@@ -116,19 +162,12 @@
           "agent": true,
           "models": true,
           "tasks": "title",
-          "taskMessages": true,
-          "windowEffects": false,
-          "controls": [],
-          "notifications": false,
-          "schedules": false,
-          "selectedResource": "none",
-          "selectedContent": false,
-          "localResources": false,
-          "resourceExport": false,
-          "themeManagement": false,
-          "network": []
+          "taskMessages": true
         },
         "contributes": {
+          "skills": [],
+          "mcpConnectors": [],
+          "subagents": [],
           "iconThemes": [],
           "themes": [],
           "conditions": [
@@ -215,15 +254,17 @@
           "commands": [],
           "menus": [],
           "views": [],
+          "fileHandlers": [],
+          "launchers": [],
           "placements": []
         }
       },
       "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIj4KICA8cmVjdCB4PSIyIiB5PSIyIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHJ4PSIxNiIgZmlsbD0iI0U5RUVGOCIvPgogIDxyZWN0IHg9IjE0IiB5PSIxMyIgd2lkdGg9IjM0IiBoZWlnaHQ9IjQyIiByeD0iNiIgZmlsbD0iI0NBRDVFOSIvPgogIDxyZWN0IHg9IjEyIiB5PSIxMCIgd2lkdGg9IjM0IiBoZWlnaHQ9IjQyIiByeD0iNiIgZmlsbD0iI0ZGRkRGOCIgc3Ryb2tlPSIjNDU2MThCIiBzdHJva2Utd2lkdGg9IjIiLz4KICA8cmVjdCB4PSIxOSIgeT0iMTkiIHdpZHRoPSIyMCIgaGVpZ2h0PSI1IiByeD0iMi41IiBmaWxsPSIjNDU2MThCIi8+CiAgPHBhdGggZD0iTTIwIDMyaDE0TTIwIDM5aDkiIHN0cm9rZT0iI0E2QjZDRiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJtMzMgNDYgMi04IDE0LTE0YTMuNSAzLjUgMCAwIDEgNSA1TDQwIDQzbC03IDNaIiBmaWxsPSIjRUFCODZCIiBzdHJva2U9IiM3OTU4MzgiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxwYXRoIGQ9Im00NiAyNyA1IDVNMzUgMzhsNSA1IiBzdHJva2U9IiM3OTU4MzgiIHN0cm9rZS13aWR0aD0iMiIvPgogIDxwYXRoIGQ9Im0zMyA0NiAyLTggNSA1LTcgM1oiIGZpbGw9IiNGRkZERjgiLz4KPC9zdmc+Cg==",
       "repository": "https://github.com/useLexora/plugins",
       "artifact": {
-        "url": "https://github.com/useLexora/plugins/releases/download/auto-title-v1.4.1/auto-title-1.4.1.lexora-extension",
-        "sha256": "9232533a4664c6ed61d0f938c92ff9774fe1e9b19c0890abd4e0f7d80a05b1bc",
-        "size": 6694
+        "url": "https://github.com/useLexora/plugins/releases/download/auto-title-v1.4.2/auto-title-1.4.2.lexora-extension",
+        "sha256": "c620cbf53777b86df5e86c23d8b55ea64b7d0d0c61b433a2f68794826a2234eb",
+        "size": 7006
       }
     },
     {
@@ -474,16 +515,35 @@
           "鲸鱼娘",
           "DeepSeek"
         ],
-        "version": "1.0.1",
+        "localizations": {
+          "en-US": {
+            "name": "Whale Girl",
+            "description": "Two indigo themes, Sea Salt and Deep Sea, with Whale Girl illustrations.",
+            "tags": [
+              "Themes",
+              "Whale Girl",
+              "DeepSeek"
+            ],
+            "themeLabels": {
+              "lexora.whale-girl.sea-light": "Whale Girl · Sea Salt",
+              "lexora.whale-girl.deep-dark": "Whale Girl · Deep Sea"
+            }
+          }
+        },
+        "version": "1.0.3",
         "apiVersion": 3,
+        "executionScope": "desktop",
         "engines": {
-          "lexora": ">=0.13.0"
+          "lexora": ">=0.15.0"
         },
         "format": "compiled",
         "dataVersion": 1,
         "dependencies": {},
         "permissions": {},
         "contributes": {
+          "skills": [],
+          "mcpConnectors": [],
+          "subagents": [],
           "iconThemes": [],
           "themes": [
             {
@@ -508,15 +568,17 @@
           "commands": [],
           "menus": [],
           "views": [],
+          "fileHandlers": [],
+          "launchers": [],
           "placements": []
         }
       },
       "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0IiBmaWxsPSJub25lIj4KICA8cmVjdCB4PSIyIiB5PSIyIiB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHJ4PSIxNiIgZmlsbD0iI0U3RURGOSIvPgogIDxwYXRoIGQ9Ik0xMSA0N2M1LTMgOCAzIDEzIDBzOCAzIDEzIDAgOCAzIDEzIDAiIHN0cm9rZT0iI0IxQzNFMyIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNNDQgMzFjMC03IDQtMTIgMTAtMTIgMCA1LTIgOS02IDExIDUgMCA4IDMgOCA3LTUgMS05LTEtMTItNloiIGZpbGw9IiM3RDk0QzUiIHN0cm9rZT0iIzRENjQ5MyIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTTQ1IDMxYzAgMTEtOCAxNy0xOSAxNy0xMCAwLTE3LTYtMTctMTQgMC05IDctMTUgMTYtMTUgMTAgMCAxNSA3IDIwIDEyWiIgZmlsbD0iIzhEQThEOSIgc3Ryb2tlPSIjNEQ2NDkzIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cGF0aCBkPSJNMTEgMzdjNiAyIDE0IDIgMjEtMSA0LTIgOC0zIDExLTItMSA4LTggMTItMTcgMTItNyAwLTEzLTMtMTUtOVoiIGZpbGw9IiNGRkZERjgiLz4KICA8cGF0aCBkPSJNMjkgMzVjMCA1IDIgNyA2IDgiIHN0cm9rZT0iIzRENjQ5MyIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSIyMCIgY3k9IjMwIiByPSIyIiBmaWxsPSIjMzU0ODZEIi8+CiAgPGVsbGlwc2UgY3g9IjE3IiBjeT0iMzUiIHJ4PSIzIiByeT0iMS41IiBmaWxsPSIjRUFCN0M0Ii8+CiAgPHBhdGggZD0iTTI1IDE0di0zTTIwIDEybC0yLTJNMzAgMTJsMi0yIiBzdHJva2U9IiM3RDk0QzUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPgo=",
       "repository": "https://github.com/useLexora/plugins",
       "artifact": {
-        "url": "https://github.com/useLexora/plugins/releases/download/whale-girl-v1.0.1/whale-girl-1.0.1.lexora-extension",
-        "sha256": "10f142edec3e518b901a71798bb952a9418dbb98f30c389ebeeab960ea9a50a8",
-        "size": 2688362
+        "url": "https://github.com/useLexora/plugins/releases/download/whale-girl-v1.0.3/whale-girl-1.0.3.lexora-extension",
+        "sha256": "8acb236bc561f8aca9d98f670fcabec585baee4aa1a43814091d29228194d4b3",
+        "size": 2688535
       }
     },
     {
@@ -535,8 +597,109 @@
           "命令执行",
           "本机"
         ],
-        "version": "1.0.0",
+        "localizations": {
+          "en-US": {
+            "name": "Multi-Shell Commands",
+            "description": "Detect local shells and set their paths, availability and priority in Settings. Lexora retains control over command execution.",
+            "tags": [
+              "Shell",
+              "Command execution",
+              "Local"
+            ],
+            "settings": {
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.execution": {
+                "title": "Command shells"
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.bash.enabled": {
+                "title": "Enable Bash",
+                "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.bash.executable": {
+                "title": "Executable path",
+                "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.bash.priority": {
+                "title": "Priority",
+                "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.git-bash.enabled": {
+                "title": "Enable Git Bash",
+                "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.git-bash.executable": {
+                "title": "Executable path",
+                "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.git-bash.priority": {
+                "title": "Priority",
+                "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.zsh.enabled": {
+                "title": "Enable Zsh",
+                "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.zsh.executable": {
+                "title": "Executable path",
+                "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.zsh.priority": {
+                "title": "Priority",
+                "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.sh.enabled": {
+                "title": "Enable POSIX sh",
+                "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.sh.executable": {
+                "title": "Executable path",
+                "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.sh.priority": {
+                "title": "Priority",
+                "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.powershell7.enabled": {
+                "title": "Enable PowerShell 7+",
+                "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.powershell7.executable": {
+                "title": "Executable path",
+                "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.powershell7.priority": {
+                "title": "Priority",
+                "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.powershell51.enabled": {
+                "title": "Enable Windows PowerShell 5.1",
+                "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.powershell51.executable": {
+                "title": "Executable path",
+                "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.powershell51.priority": {
+                "title": "Priority",
+                "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.cmd.enabled": {
+                "title": "Enable Command Prompt (cmd)",
+                "description": "Allow the model to choose this shell. Shells that are missing or incompatible with this system will not run."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.cmd.executable": {
+                "title": "Executable path",
+                "description": "Detected automatically by default. Choose a trusted local executable or restore automatic detection. Detection runs a fixed version check."
+              },
+              "p9b8f69c8f1c74ce5afcd83dba94e44c8.multi-shell.cmd.priority": {
+                "title": "Priority",
+                "description": "Use 0 for the platform default. Lower positive numbers come first. Ties follow the order shown. Changes apply on the next turn."
+              }
+            }
+          }
+        },
+        "version": "1.0.1",
         "apiVersion": 4,
+        "executionScope": "desktop",
         "engines": {
           "lexora": ">=0.15.0"
         },
@@ -547,6 +710,9 @@
           "shells": true
         },
         "contributes": {
+          "skills": [],
+          "mcpConnectors": [],
+          "subagents": [],
           "iconThemes": [],
           "themes": [],
           "conditions": [],
@@ -837,15 +1003,17 @@
           "commands": [],
           "menus": [],
           "views": [],
+          "fileHandlers": [],
+          "launchers": [],
           "placements": []
         }
       },
       "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNjI3Zjk3IiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cmVjdCB4PSIzIiB5PSI0IiB3aWR0aD0iMTgiIGhlaWdodD0iMTYiIHJ4PSIyIi8+PHBhdGggZD0ibTcgOSAzIDMtMyAzbTYgMGg0Ii8+PC9zdmc+Cg==",
       "repository": "https://github.com/useLexora/plugins",
       "artifact": {
-        "url": "https://github.com/useLexora/plugins/releases/download/multi-shell-v1.0.0/multi-shell-1.0.0.lexora-extension",
-        "sha256": "4f6c214b658d55fe21d04b3efe42d36ccc696b160a6f3598cd5a132461c658f0",
-        "size": 3371
+        "url": "https://github.com/useLexora/plugins/releases/download/multi-shell-v1.0.1/multi-shell-1.0.1.lexora-extension",
+        "sha256": "c856d87350ad1ec9921cd66b556802e0d795973912798fb0f8333d0d0f1e8241",
+        "size": 3940
       }
     },
     {
@@ -866,8 +1034,21 @@
           "演示文稿",
           "PDF"
         ],
-        "version": "1.1.1",
+        "localizations": {
+          "en-US": {
+            "description": "Edit local documents, spreadsheets, presentations and PDFs. Reference selections in tasks and keep copies in your document library.",
+            "tags": [
+              "Office",
+              "Documents",
+              "Spreadsheets",
+              "Presentations",
+              "PDF"
+            ]
+          }
+        },
+        "version": "1.1.2",
         "apiVersion": 4,
+        "executionScope": "desktop",
         "engines": {
           "lexora": ">=0.17.0"
         },
@@ -1265,13 +1446,13 @@
           }
         }
       },
+      "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJsdWUiIHgxPSIxMCIgeTE9IjYiIHgyPSIzMiIgeTI9IjMyIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiM2QjhBRkYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNDI2M0U4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJncmVlbiIgeDE9IjM4IiB5MT0iNiIgeDI9IjU0IiB5Mj0iMzgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iIzRERDVCRiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxQ0E5OEQiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9Im9yYW5nZSIgeDE9IjQ4IiB5MT0iMzIiIHgyPSIzMiIgeTI9IjU4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiNGRkM4NkEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRjM5QTM4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJjb3JhbCIgeDE9IjI0IiB5MT0iMjYiIHgyPSIxNCIgeTI9IjU4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiNGRjhFOTMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRUU1QTc1Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cGF0aCBkPSJNNiAzMlYyMEExNCAxNCAwIDAgMSAyMCA2SDMyTDM4IDIySDI2QTQgNCAwIDAgMCAyMiAyNloiIGZpbGw9InVybCgjYmx1ZSkiLz4KICA8cGF0aCBkPSJNMzIgNkg0NEExNCAxNCAwIDAgMSA1OCAyMFYzMkw0MiAzOFYyNkE0IDQgMCAwIDAgMzggMjJaIiBmaWxsPSJ1cmwoI2dyZWVuKSIvPgogIDxwYXRoIGQ9Ik01OCAzMlY0NEExNCAxNCAwIDAgMSA0NCA1OEgzMkwyNiA0MkgzOEE0IDQgMCAwIDAgNDIgMzhaIiBmaWxsPSJ1cmwoI29yYW5nZSkiLz4KICA8cGF0aCBkPSJNMzIgNThIMjBBMTQgMTQgMCAwIDEgNiA0NFYzMkwyMiAyNlYzOEE0IDQgMCAwIDAgMjYgNDJaIiBmaWxsPSJ1cmwoI2NvcmFsKSIvPgo8L3N2Zz4K",
       "repository": "https://github.com/useLexora/plugins",
       "artifact": {
-        "url": "https://github.com/useLexora/plugins/releases/download/office-v1.1.1/office-1.1.1.lexora-extension",
-        "sha256": "1e09690a7121a395599d0cb9ca613736454c77c4398832a17db4c7152876e541",
-        "size": 34236020
-      },
-      "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJsdWUiIHgxPSIxMCIgeTE9IjYiIHgyPSIzMiIgeTI9IjMyIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiM2QjhBRkYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNDI2M0U4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJncmVlbiIgeDE9IjM4IiB5MT0iNiIgeDI9IjU0IiB5Mj0iMzgiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iIzRERDVCRiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxQ0E5OEQiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9Im9yYW5nZSIgeDE9IjQ4IiB5MT0iMzIiIHgyPSIzMiIgeTI9IjU4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiNGRkM4NkEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRjM5QTM4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJjb3JhbCIgeDE9IjI0IiB5MT0iMjYiIHgyPSIxNCIgeTI9IjU4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiNGRjhFOTMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRUU1QTc1Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cGF0aCBkPSJNNiAzMlYyMEExNCAxNCAwIDAgMSAyMCA2SDMyTDM4IDIySDI2QTQgNCAwIDAgMCAyMiAyNloiIGZpbGw9InVybCgjYmx1ZSkiLz4KICA8cGF0aCBkPSJNMzIgNkg0NEExNCAxNCAwIDAgMSA1OCAyMFYzMkw0MiAzOFYyNkE0IDQgMCAwIDAgMzggMjJaIiBmaWxsPSJ1cmwoI2dyZWVuKSIvPgogIDxwYXRoIGQ9Ik01OCAzMlY0NEExNCAxNCAwIDAgMSA0NCA1OEgzMkwyNiA0MkgzOEE0IDQgMCAwIDAgNDIgMzhaIiBmaWxsPSJ1cmwoI29yYW5nZSkiLz4KICA8cGF0aCBkPSJNMzIgNThIMjBBMTQgMTQgMCAwIDEgNiA0NFYzMkwyMiAyNlYzOEE0IDQgMCAwIDAgMjYgNDJaIiBmaWxsPSJ1cmwoI2NvcmFsKSIvPgo8L3N2Zz4K"
+        "url": "https://github.com/useLexora/plugins/releases/download/office-v1.1.2/office-1.1.2.lexora-extension",
+        "sha256": "857c8e185d534123b503d66a748c13ca835b2168e9c912c7f6ab924f3bba72be",
+        "size": 32511402
+      }
     },
     {
       "manifest": {
@@ -1288,8 +1469,21 @@
           "Token",
           "上下文"
         ],
-        "version": "1.0.5",
+        "localizations": {
+          "en-US": {
+            "name": "DSH Status Bar",
+            "description": "See turns, model steps, average speed, token usage and estimated context use below the task input. Inspired by DSH, not affiliated with DSH.",
+            "tags": [
+              "Productivity",
+              "Tasks",
+              "Tokens",
+              "Context"
+            ]
+          }
+        },
+        "version": "1.0.6",
         "apiVersion": 4,
+        "executionScope": "desktop",
         "engines": {
           "lexora": ">=0.18.0"
         },
@@ -1342,9 +1536,9 @@
       "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+CiAgPHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjQ0IiByeD0iMTIiIGZpbGw9IiMyNTYzZWIiLz4KICA8cGF0aCBkPSJtMTMgMTMgNyA2LTcgNm0xNCAwaDgiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cmVjdCB4PSIxMiIgeT0iMzMiIHdpZHRoPSIxMCIgaGVpZ2h0PSIzIiByeD0iMS41IiBmaWxsPSIjYmFlNmZkIi8+CiAgPHJlY3QgeD0iMjUiIHk9IjMzIiB3aWR0aD0iNSIgaGVpZ2h0PSIzIiByeD0iMS41IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii43Ii8+CiAgPHJlY3QgeD0iMzMiIHk9IjMzIiB3aWR0aD0iMyIgaGVpZ2h0PSIzIiByeD0iMS41IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9Ii40Ii8+Cjwvc3ZnPgo=",
       "repository": "https://github.com/shanyuhai123/dsh-status",
       "artifact": {
-        "url": "https://github.com/shanyuhai123/dsh-status/releases/download/v1.0.5/dsh-status-1.0.5.lexora-extension",
-        "sha256": "f035858f01d15c6ad960ce33004c16af8088160a338608cec3085213aa073451",
-        "size": 5603
+        "url": "https://github.com/shanyuhai123/dsh-status/releases/download/v1.0.6/dsh-status-1.0.6.lexora-extension",
+        "sha256": "389be64560a9007b7f8f101c8f3fc55c9bf0a6d67faf10f13d9499826817eb07",
+        "size": 5756
       }
     },
     {
@@ -1362,8 +1556,23 @@
           "本地模型",
           "离线推理"
         ],
-        "version": "1.2.1",
+        "localizations": {
+          "en-US": {
+            "description": "Download and run models on this device for chat, speech and image tasks.",
+            "tags": [
+              "Local models",
+              "Offline inference"
+            ],
+            "settings": {
+              "lexora.local-models.settings": {
+                "title": "Local Models"
+              }
+            }
+          }
+        },
+        "version": "1.2.2",
         "apiVersion": 3,
+        "executionScope": "desktop",
         "engines": {
           "lexora": ">=0.22.0"
         },
@@ -1720,13 +1929,128 @@
           "placements": []
         }
       },
+      "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNWI3ZGE1IiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8cmVjdCB4PSI1IiB5PSI1IiB3aWR0aD0iMTQiIGhlaWdodD0iMTQiIHJ4PSI0Ii8+CiAgPHBhdGggZD0iTTkgMi41VjVtNi0yLjVWNU05IDE5djIuNW02LTIuNVYxOU0yLjUgOUg1bS0yLjUgNkg1bTE0LTZoMi41TTE5IDE1aDIuNSIvPgogIDxwYXRoIGQ9Ik05IDE0LjV2LTVsNiA1di01IiBzdHJva2U9IiMzOThiODQiIHN0cm9rZS13aWR0aD0iMS44Ii8+Cjwvc3ZnPgo=",
       "repository": "https://github.com/useLexora/plugins",
       "artifact": {
-        "url": "https://github.com/useLexora/plugins/releases/download/local-models-v1.2.1/local-models-1.2.1.lexora-extension",
-        "sha256": "8a02f72995b47ce94f695b3c7d1152b3eeca8b27d35e1c5c79719366e56c36b8",
-        "size": 438772
+        "url": "https://github.com/useLexora/plugins/releases/download/local-models-v1.2.2/local-models-1.2.2.lexora-extension",
+        "sha256": "95d889de738612094fcebd459f89eb6ea0e20abbf709f1241c5641663b9ba846",
+        "size": 471254
+      }
+    },
+    {
+      "manifest": {
+        "schemaVersion": 1,
+        "id": "lexora.git",
+        "name": "Git",
+        "author": "Lexora",
+        "description": "查看变更和提交图，暂存、取消暂存、丢弃更改并提交。",
+        "icon": "icon.svg",
+        "categories": [
+          "开发工具"
+        ],
+        "tags": [],
+        "localizations": {
+          "en-US": {
+            "description": "Review changes and history, stage, unstage, discard and commit.",
+            "settings": {
+              "lexora.git.program": {
+                "title": "Git executable"
+              }
+            },
+            "launcherTitles": {
+              "lexora.git.changes": "Source Control",
+              "lexora.git.graph": "Git"
+            }
+          }
+        },
+        "version": "1.0.0",
+        "apiVersion": 4,
+        "executionScope": "desktop",
+        "engines": {
+          "lexora": ">=0.27.0"
+        },
+        "format": "compiled",
+        "dataVersion": 1,
+        "dependencies": {},
+        "permissions": {
+          "data": [
+            "repository.changes",
+            "repository.history"
+          ],
+          "repositoryWrite": true
+        },
+        "contributes": {
+          "skills": [],
+          "mcpConnectors": [],
+          "subagents": [],
+          "iconThemes": [],
+          "themes": [],
+          "conditions": [],
+          "settings": {
+            "modules": [
+              {
+                "id": "lexora.git.settings",
+                "title": "Git",
+                "section": "integrations",
+                "order": 1000
+              }
+            ],
+            "groups": [
+              {
+                "id": "lexora.git.program",
+                "module": "lexora.git.settings",
+                "program": "git",
+                "title": "Git 程序",
+                "order": 0
+              }
+            ],
+            "items": []
+          },
+          "commands": [],
+          "menus": [],
+          "views": [
+            {
+              "id": "lexora.git.status",
+              "title": "源代码管理",
+              "entry": "changes.js",
+              "stateVersion": 1,
+              "resource": "none",
+              "location": "context"
+            },
+            {
+              "id": "lexora.git.history",
+              "title": "Git Graph",
+              "entry": "graph.js",
+              "stateVersion": 1,
+              "resource": "none",
+              "location": "context"
+            }
+          ],
+          "fileHandlers": [],
+          "launchers": [
+            {
+              "id": "lexora.git.changes",
+              "title": "源代码管理",
+              "view": "lexora.git.status",
+              "target": "files.sidebar"
+            },
+            {
+              "id": "lexora.git.graph",
+              "title": "Git",
+              "view": "lexora.git.history",
+              "target": "resource.menu"
+            }
+          ],
+          "placements": []
+        }
       },
-      "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNWI3ZGE1IiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8cmVjdCB4PSI1IiB5PSI1IiB3aWR0aD0iMTQiIGhlaWdodD0iMTQiIHJ4PSI0Ii8+CiAgPHBhdGggZD0iTTkgMi41VjVtNi0yLjVWNU05IDE5djIuNW02LTIuNVYxOU0yLjUgOUg1bS0yLjUgNkg1bTE0LTZoMi41TTE5IDE1aDIuNSIvPgogIDxwYXRoIGQ9Ik05IDE0LjV2LTVsNiA1di01IiBzdHJva2U9IiMzOThiODQiIHN0cm9rZS13aWR0aD0iMS44Ii8+Cjwvc3ZnPgo="
+      "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPHN0eWxlPgogICAgQG1lZGlhIChtYXgtd2lkdGg6IDI0cHgpIHsKICAgICAgLmJyYW5jaCB7IHN0cm9rZS13aWR0aDogNDsgfQogICAgICAuYnJhbmNoIGNpcmNsZSB7IHI6IDUuMjVweDsgfQogICAgfQogIDwvc3R5bGU+CiAgPGRlZnM+CiAgICA8Y2xpcFBhdGggaWQ9InRpbGUiPgogICAgICA8cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxOCIvPgogICAgPC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgY2xpcC1wYXRoPSJ1cmwoI3RpbGUpIj4KICAgIDxwYXRoIGZpbGw9IiNmZTdkNjEiIGQ9Ik0wIDBoNjR2NjRIMHoiLz4KICAgIDxwYXRoIGZpbGw9IiNmZWFjNGMiIGQ9Ik02NCAxQzQ3IDEwLjQgMzUgMjYuOCAyNiA0NlY2NEg2NFoiLz4KICAgIDxwYXRoIGZpbGw9IiNmMzUxNTMiIGQ9Ik0wIDM0LjNDMjMgMzQuMyA0NS42IDQ1LjcgNTMuNSA2NUgwWiIvPgogIDwvZz4KICA8ZyBjbGFzcz0iYnJhbmNoIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi43NSI+CiAgICA8cGF0aCBkPSJNMjYgMjAuMjV2MjNNMjYgMzVjNy41IDAgMTIuNS0yLjIgMTUuNC03Ii8+CiAgICA8Y2lyY2xlIGN4PSIyNiIgY3k9IjE2IiByPSI0LjI1Ii8+CiAgICA8Y2lyY2xlIGN4PSIyNiIgY3k9IjQ3LjUiIHI9IjQuMjUiLz4KICAgIDxjaXJjbGUgY3g9IjQzLjUiIGN5PSIyNC41IiByPSI0LjEiLz4KICA8L2c+Cjwvc3ZnPgo=",
+      "repository": "https://github.com/useLexora/plugins",
+      "artifact": {
+        "url": "https://github.com/useLexora/plugins/releases/download/git-v1.0.0/git-1.0.0.lexora-extension",
+        "sha256": "caa2cb0a5ebbc9a264b9fb152cec219d090b00c8e1b8b9097654b27199b1962c",
+        "size": 13685
+      }
     }
   ]
 }
