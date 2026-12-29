@@ -1,23 +1,27 @@
-import type { Disposable, ExtensionDataSnapshot, ViewContext } from './lexora'
+import type { ViewContext } from './lexora'
 
 const icons = {
-  stage: '<path d="M3 10h14M10 3v14"/>',
-  unstage: '<path d="M3 10h14"/>',
-  discard: '<path d="M7 3 2 8l5 5M2 8h9a5 5 0 0 1 0 10H8"/>',
-  open: '<path d="M12 3h5v5M17 3l-8 8M8 4H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3"/>',
-  check: '<path d="m3 10 4 4L17 4"/>',
-  branch: '<circle cx="5" cy="4" r="2"/><circle cx="5" cy="16" r="2"/><circle cx="15" cy="4" r="2"/><path d="M5 6v8m10-8c0 6-10 1-10 8"/>',
-  refresh: '<path d="M17 9a7 7 0 1 1-2-4l2 2m0-5v5h-5"/>',
-  list: '<path d="M6 5h11M6 10h11M6 15h11M2.5 5h.5m-.5 5h.5m-.5 5h.5"/>',
-  tree: '<path d="M8 2h4v4H8zM2 13h5v5H2zm11 0h5v5h-5zM10 6v4M4.5 13v-3h11v3"/>',
-  arrow: '<path d="m7 4 6 6-6 6"/>',
-  folder: '<path fill="currentColor" d="M2 4h6l2 2h8v10H2z"/>',
-  file: '<path d="M4 2h7l5 5v11H4zM11 2v5h5M7 11h6m-6 3h4"/>',
+  more: '<path stroke-width="3.2" d="M4.5 12h.02M12 12h.02M19.5 12h.02"/>',
+  copy: '<rect x="8" y="7" width="12" height="14" rx="2.5"/><path d="M4 16V5a2 2 0 0 1 2-2h9"/>',
+  back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
+  search: '<circle cx="10" cy="10" r="7.25"/><path d="m15.5 15.5 6 6"/>',
+  stage: '<path stroke-width="2.05" d="M5.25 12h13.5M12 5.25v13.5"/>',
+  unstage: '<path stroke-width="2.05" d="M5.25 12h13.5"/>',
+  discard: '<path d="M9 4 3 10l6 6M3 10h11a6 6 0 0 1 0 12h-4"/>',
+  open: '<path d="M14 4h6v6M20 4l-9.5 9.5M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/>',
+  check: '<path d="m4 12 5 5L20 6"/>',
+  branch: '<circle cx="6" cy="5" r="2.35"/><circle cx="6" cy="19" r="2.35"/><circle cx="18" cy="5" r="2.35"/><path d="M6 7.5v9M18 7.5c0 7-12 2.5-12 9"/>',
+  refresh: '<path d="M20 10a8.2 8.2 0 1 0-.45 5M20 4.5v5.7h-5.7"/>',
+  list: '<path d="M9.75 5.25h10.5M9.75 12h10.5M9.75 18.75h10.5"/><g fill="currentColor" stroke="none"><circle cx="4.5" cy="5.25" r="1.45"/><circle cx="4.5" cy="12" r="1.45"/><circle cx="4.5" cy="18.75" r="1.45"/></g>',
+  tree: '<path d="M3.75 5.25h16.5M4.5 9.75v6.75a2.25 2.25 0 0 0 2.25 2.25h1.5M4.5 12h3.75M12.75 12h7.5M12.75 18.75h7.5"/>',
+  arrow: '<path d="m8 5 7 7-7 7"/>',
+  folder: '<path fill="currentColor" d="M3 5h7l2 2h9v12H3z"/>',
+  file: '<path d="M5 3h8l6 6v12H5zM13 3v6h6M8.5 13h7m-7 4h5"/>',
 }
 
 export function icon(name: keyof typeof icons) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  svg.setAttribute('viewBox', '0 0 20 20')
+  svg.setAttribute('viewBox', '0 0 24 24')
   svg.setAttribute('aria-hidden', 'true')
   svg.classList.add(name)
   svg.innerHTML = icons[name]
@@ -40,15 +44,45 @@ export function action(name: keyof typeof icons, label: string, run: () => void)
   return button
 }
 
-type Source = 'repository.changes' | 'repository.history'
-type Value<S extends Source> = NonNullable<ExtensionDataSnapshot<S>['value']>
+export function fileLayout(context: ViewContext, change: () => void) {
+  const state = context.state
+  let tree = !(state && typeof state === 'object' && 'tree' in state && state.tree === false)
+  const button = element('button', 'action layout-switch')
+  function update() {
+    const en = context.environment.language === 'en-US'
+    const label = tree ? (en ? 'Tree · Switch to list' : '当前为目录树，切换为列表')
+      : (en ? 'List · Switch to tree' : '当前为列表，切换为目录树')
+    button.setAttribute('aria-label', label)
+    button.replaceChildren(icon(tree ? 'tree' : 'list'))
+  }
+  button.onpointerenter = () => button.classList.remove('dismissed')
+  button.onclick = () => {
+    button.classList.add('dismissed')
+    tree = !tree
+    update()
+    change()
+    void context.setState({ tree })
+  }
+  context.onEnvironmentChange(update)
+  update()
+  return { button, get tree() { return tree } }
+}
 
-export function panel<S extends Source>(context: ViewContext, root: HTMLElement, source: S, draw: (value: Value<S>, area: HTMLElement, english: boolean) => void) {
+export function pathButton(className: string, depth: number) {
+  const button = element('button', className)
+  if (depth) {
+    button.classList.add('nested')
+    button.style.setProperty('--indent', `${Math.min(depth, 10) * 13}px`)
+  }
+  return button
+}
+
+export function panel<T extends { branch: string }>(context: ViewContext, root: HTMLElement, view: 'graph' | 'changes', read: () => Promise<T | null>, draw: (value: T, area: HTMLElement, english: boolean) => void) {
   const style = document.createElement('link')
   style.rel = 'stylesheet'
   style.href = new URL('./style.css', import.meta.url).href
   const host = element('section', 'repository')
-  host.dataset.gitView = source === 'repository.history' ? 'graph' : 'changes'
+  host.dataset.gitView = view
   const header = element('header', 'toolbar')
   const branch = element('span', 'branch-name', 'Git')
   const actions = element('div', 'actions')
@@ -58,8 +92,8 @@ export function panel<S extends Source>(context: ViewContext, root: HTMLElement,
   const notice = element('div', 'notice')
   notice.setAttribute('role', 'status')
   const english = () => context.environment.language === 'en-US'
-  let subscription: Disposable | undefined
-  let snapshot: ExtensionDataSnapshot<S> | undefined
+  let revision = 0
+  let snapshot: { value?: T | null, status: string } | undefined
   const refresh = action('refresh', '', subscribe)
   header.append(icon('branch'), branch, actions, refresh)
   host.append(header, error, notice, area)
@@ -73,17 +107,19 @@ export function panel<S extends Source>(context: ViewContext, root: HTMLElement,
     branch.textContent = value?.branch || 'Git'
     if (value) {
       notice.textContent = ''
-      draw(value as Value<S>, area, en)
+      draw(value, area, en)
     }
     else {
       area.replaceChildren()
       error.textContent = ''
       actions.replaceChildren()
       notice.textContent = ''
-      if (snapshot?.status === 'git_missing')
+      if (snapshot?.status === 'EXTENSION_LOCAL_WORKSPACE_REQUIRED')
+        notice.textContent = en ? 'Git requires a local folder. WSL and SSH folders are not supported.' : '请选择本机目录，暂不支持 WSL 和 SSH 工作区。'
+      else if (snapshot?.status === 'git_missing')
         notice.textContent = en ? 'Git not found. Install Git or select it in Settings.' : '未检测到 Git，请安装 Git 或在设置中选择 Git 程序。'
-      else if (snapshot?.status === 'git_invalid')
-        notice.textContent = en ? 'The configured Git executable is unavailable. Check Settings.' : '指定的 Git 程序不可用，请在设置中重新选择。'
+      else if (snapshot?.status === 'unsupported_repository')
+        notice.textContent = en ? 'This repository layout or configuration is not supported.' : '暂不支持该仓库的目录结构或配置。'
       else if (snapshot?.status === 'ready')
         notice.textContent = en ? 'No Git repository in this folder' : '该目录不是 Git 仓库'
       else if (snapshot)
@@ -91,24 +127,29 @@ export function panel<S extends Source>(context: ViewContext, root: HTMLElement,
     }
   }
 
-  function subscribe() {
-    subscription?.dispose()
-    if (!context.visible || context.signal.aborted) {
-      snapshot = undefined
-      paint()
+  async function subscribe() {
+    const request = ++revision
+    if (!context.visible || context.signal.aborted)
       return
-    }
     refresh.disabled = true
-    subscription = context.data.observe({ source, scope: 'bound' }, (next) => {
-      refresh.disabled = false
-      snapshot = next
-      paint()
-    })
+    let next: typeof snapshot
+    try {
+      next = { status: 'ready', value: await read() }
+    }
+    catch (error) {
+      next = { status: error instanceof Error ? error.message : 'failed' }
+    }
+    if (request !== revision || context.signal.aborted || !context.visible)
+      return
+    refresh.disabled = false
+    snapshot = next
+    paint()
   }
 
+  context.workspace.onDidChange(subscribe)
   context.onVisibilityChange(subscribe)
   context.onEnvironmentChange(paint)
   paint()
   subscribe()
-  return { actions, paint, notice, error }
+  return { actions, paint, notice, error, header, branch, refreshButton: refresh, refresh: subscribe }
 }

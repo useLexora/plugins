@@ -1,15 +1,14 @@
-import type { ExtensionDataSnapshot } from './lexora'
+import type { History } from './gitTypes'
 
-type Commit = NonNullable<ExtensionDataSnapshot<'repository.history'>['value']>['commits'][number]
+export type Commit = History['commits'][number]
 interface Lane { id: string, color: number }
 
-export function commitGraph(commits: readonly Commit[]) {
-  const visible = new Set(commits.map(item => item.id))
+export function createCommitGraph() {
   let lanes: Lane[] = []
   let color = 0
   let width = 1
-  const rows = commits.map((commit) => {
-    const parents = commit.parents.filter(id => visible.has(id))
+  function append(commit: Commit) {
+    const { parents } = commit
     const active = lanes.find(lane => lane.id === commit.id) ?? { id: commit.id, color: color++ }
     const column = lanes.includes(active) ? lanes.indexOf(active) : lanes.length
     const next = lanes.filter(lane => lane !== active)
@@ -33,6 +32,6 @@ export function commitGraph(commits: readonly Commit[]) {
     width = Math.max(width, column + 1, next.length)
     lanes = next
     return { commit, column, color: active.color, edges }
-  })
-  return { rows, width: width * 13 + 15 }
+  }
+  return { append, get width() { return width * 13 + 15 } }
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { commitGraph } from '../plugins/git/commitGraph.ts'
-import { gitChangeRows } from '../plugins/git/gitChangeRows.ts'
+import { createCommitGraph } from '../plugins/git/commitGraph.ts'
+import { fileRows, gitChangeRows, selectionPaths } from '../plugins/git/gitChangeRows.ts'
 
 test('staged and working files have separate folders, counts and fold state in both layouts', () => {
   const files = [
@@ -16,14 +16,36 @@ test('staged and working files have separate folders, counts and fold state in b
   assert.deepEqual(list.map(row => row.kind === 'file' ? row.path : row.key), ['index', 'src/models/a.ts', 'working', 'src/models/a.ts', 'src/models/b.ts'])
 })
 
-test('merge lanes converge at a shared parent and stop at the history limit', () => {
-  const graph = commitGraph([
+test('batch scopes include folded descendants but not similarly named folders or the other group', () => {
+  const files = [
+    { path: 'src/ui/one.ts', index: 'M', working: 'M' },
+    { path: 'src/ui/panels/two.ts', index: '', working: '?' },
+    { path: 'src/ui-old/three.ts', index: 'D', working: '' },
+    { path: 'src/ui/four.ts', index: 'A', working: '' },
+    { path: 'conflict', index: '', working: 'U' },
+  ]
+  assert.deepEqual(selectionPaths(files, 'index', 'src/ui'), ['src/ui/one.ts', 'src/ui/four.ts'])
+  assert.deepEqual(selectionPaths(files, 'working', 'src/ui'), ['src/ui/one.ts', 'src/ui/panels/two.ts'])
+  assert.deepEqual(selectionPaths(files, 'working', ''), ['src/ui/one.ts', 'src/ui/panels/two.ts'])
+  const rows = fileRows([{ path: 'src/ui/one.ts', additions: 3, deletions: 0 }], 'history', true, new Set())
+  assert.equal(rows[0].name, 'src/ui')
+  assert.equal(rows[1].file.additions, 3)
+})
+
+test('merge edges and lane colors stay connected across history pages', () => {
+  const graph = createCommitGraph()
+  const first = [
     { id: 'merge', parents: ['left', 'right'] },
     { id: 'right', parents: ['base'] },
+  ].map(commit => graph.append(commit))
+  const second = [
     { id: 'left', parents: ['base'] },
-    { id: 'base', parents: ['outside'] },
-  ])
-  const targets = graph.rows.map(row => row.edges.filter(edge => edge.start === 1).map(edge => edge.to))
+    { id: 'base', parents: [] },
+  ].map(commit => graph.append(commit))
+  const rows = [...first, ...second]
+  const targets = rows.map(row => row.edges.filter(edge => edge.start === 1).map(edge => edge.to))
   assert.deepEqual(targets, [[0, 1], [1], [0], []])
-  assert.deepEqual(graph.rows.map(row => row.column), [0, 1, 0, 0])
+  assert.deepEqual(rows.map(row => row.column), [0, 1, 0, 0])
+  assert.equal(rows[0].color, rows[2].color)
+  assert.equal(rows[1].color, rows[3].color)
 })

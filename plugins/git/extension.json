@@ -5,10 +5,11 @@
   "name": "Git",
   "description": "查看变更和提交图，暂存、取消暂存、丢弃更改并提交。",
   "author": "Lexora",
-  "version": "1.0.0",
-  "apiVersion": 4,
+  "version": "1.1.0",
+  "apiVersion": 5,
+  "executionScope": "desktop",
   "engines": {
-    "lexora": ">=0.27.0"
+    "lexora": ">0.27.1"
   },
   "categories": [
     "开发工具"
@@ -24,16 +25,16 @@
       "settings": {
         "lexora.git.program": {
           "title": "Git executable"
+        },
+        "lexora.git.executable": {
+          "title": "Executable file"
         }
       }
     }
   },
   "permissions": {
-    "repositoryWrite": true,
-    "data": [
-      "repository.changes",
-      "repository.history"
-    ]
+    "programs": ["git"],
+    "clipboardWrite": true
   },
   "contributes": {
     "views": [
@@ -77,7 +78,17 @@
         {
           "id": "lexora.git.program",
           "module": "lexora.git.settings",
-          "title": "Git 程序",
+          "title": "Git 程序"
+        }
+      ],
+      "items": [
+        {
+          "id": "lexora.git.executable",
+          "group": "lexora.git.program",
+          "key": "executable",
+          "type": "string",
+          "title": "可执行文件",
+          "default": "",
           "program": "git"
         }
       ]
