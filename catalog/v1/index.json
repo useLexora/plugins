@@ -1955,6 +1955,9 @@
             "settings": {
               "lexora.git.program": {
                 "title": "Git executable"
+              },
+              "lexora.git.executable": {
+                "title": "Executable file"
               }
             },
             "launcherTitles": {
@@ -1963,21 +1966,23 @@
             }
           }
         },
-        "version": "1.0.0",
-        "apiVersion": 4,
+        "version": "1.1.0",
+        "apiVersion": 5,
         "executionScope": "desktop",
         "engines": {
-          "lexora": ">=0.27.0"
+          "lexora": ">=0.28.0"
         },
         "format": "compiled",
         "dataVersion": 1,
         "dependencies": {},
         "permissions": {
-          "data": [
-            "repository.changes",
-            "repository.history"
+          "programs": [
+            "git"
           ],
-          "repositoryWrite": true
+          "remotePrograms": [
+            "git"
+          ],
+          "clipboardWrite": true
         },
         "contributes": {
           "skills": [],
@@ -1999,12 +2004,23 @@
               {
                 "id": "lexora.git.program",
                 "module": "lexora.git.settings",
-                "program": "git",
                 "title": "Git 程序",
                 "order": 0
               }
             ],
-            "items": []
+            "items": [
+              {
+                "id": "lexora.git.executable",
+                "key": "executable",
+                "group": "lexora.git.program",
+                "title": "可执行文件",
+                "description": "",
+                "order": 0,
+                "type": "string",
+                "default": "",
+                "program": "git"
+              }
+            ]
           },
           "commands": [],
           "menus": [],
@@ -2047,9 +2063,9 @@
       "iconUrl": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPHN0eWxlPgogICAgQG1lZGlhIChtYXgtd2lkdGg6IDI0cHgpIHsKICAgICAgLmJyYW5jaCB7IHN0cm9rZS13aWR0aDogNDsgfQogICAgICAuYnJhbmNoIGNpcmNsZSB7IHI6IDUuMjVweDsgfQogICAgfQogIDwvc3R5bGU+CiAgPGRlZnM+CiAgICA8Y2xpcFBhdGggaWQ9InRpbGUiPgogICAgICA8cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxOCIvPgogICAgPC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgY2xpcC1wYXRoPSJ1cmwoI3RpbGUpIj4KICAgIDxwYXRoIGZpbGw9IiNmZTdkNjEiIGQ9Ik0wIDBoNjR2NjRIMHoiLz4KICAgIDxwYXRoIGZpbGw9IiNmZWFjNGMiIGQ9Ik02NCAxQzQ3IDEwLjQgMzUgMjYuOCAyNiA0NlY2NEg2NFoiLz4KICAgIDxwYXRoIGZpbGw9IiNmMzUxNTMiIGQ9Ik0wIDM0LjNDMjMgMzQuMyA0NS42IDQ1LjcgNTMuNSA2NUgwWiIvPgogIDwvZz4KICA8ZyBjbGFzcz0iYnJhbmNoIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMi43NSI+CiAgICA8cGF0aCBkPSJNMjYgMjAuMjV2MjNNMjYgMzVjNy41IDAgMTIuNS0yLjIgMTUuNC03Ii8+CiAgICA8Y2lyY2xlIGN4PSIyNiIgY3k9IjE2IiByPSI0LjI1Ii8+CiAgICA8Y2lyY2xlIGN4PSIyNiIgY3k9IjQ3LjUiIHI9IjQuMjUiLz4KICAgIDxjaXJjbGUgY3g9IjQzLjUiIGN5PSIyNC41IiByPSI0LjEiLz4KICA8L2c+Cjwvc3ZnPgo=",
       "repository": "https://github.com/useLexora/plugins",
       "artifact": {
-        "url": "https://github.com/useLexora/plugins/releases/download/git-v1.0.0/git-1.0.0.lexora-extension",
-        "sha256": "caa2cb0a5ebbc9a264b9fb152cec219d090b00c8e1b8b9097654b27199b1962c",
-        "size": 13685
+        "url": "https://github.com/useLexora/plugins/releases/download/git-v1.1.0/git-1.1.0.lexora-extension",
+        "sha256": "480ddf206105e896c2c09692657811e130d15e0cf024ed558ef49a9de22663a3",
+        "size": 30698
       }
     }
   ]
