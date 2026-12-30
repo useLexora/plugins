@@ -114,10 +114,8 @@ export function panel<T extends { branch: string }>(context: ViewContext, root: 
       error.textContent = ''
       actions.replaceChildren()
       notice.textContent = ''
-      if (snapshot?.status === 'EXTENSION_LOCAL_WORKSPACE_REQUIRED')
-        notice.textContent = en ? 'Git requires a local folder. WSL and SSH folders are not supported.' : '请选择本机目录，暂不支持 WSL 和 SSH 工作区。'
-      else if (snapshot?.status === 'git_missing')
-        notice.textContent = en ? 'Git not found. Install Git or select it in Settings.' : '未检测到 Git，请安装 Git 或在设置中选择 Git 程序。'
+      if (snapshot?.status === 'git_missing')
+        notice.textContent = en ? 'Git not found. Install Git in this workspace environment or select a path for local folders in Settings.' : '未检测到 Git。请在工作区所在环境安装 Git；本机目录也可在设置中选择程序。'
       else if (snapshot?.status === 'unsupported_repository')
         notice.textContent = en ? 'This repository layout or configuration is not supported.' : '暂不支持该仓库的目录结构或配置。'
       else if (snapshot?.status === 'ready')

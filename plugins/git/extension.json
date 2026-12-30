@@ -34,6 +34,7 @@
   },
   "permissions": {
     "programs": ["git"],
+    "remotePrograms": ["git"],
     "clipboardWrite": true
   },
   "contributes": {

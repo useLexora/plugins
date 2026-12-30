@@ -1,5 +1,5 @@
 import type { FileIconResource, ViewContext } from './lexora'
-import { element, icon } from './panel'
+import { element, icon } from './panel.ts'
 
 interface PendingIcon {
   resource: FileIconResource
