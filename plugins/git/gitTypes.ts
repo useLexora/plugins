@@ -1,7 +1,7 @@
 import type { WorkspaceApi } from './lexora'
 
 export type RepositoryFileStatus = '' | 'M' | 'A' | 'D' | '?' | 'U'
-export type RepositoryAction = { kind: 'stage' | 'unstage' | 'discard', path: string } | { kind: 'stageMany' | 'unstageMany', paths: string[] } | { kind: 'commit', message: string }
+export type RepositoryAction = { kind: 'stage' | 'unstage' | 'discard', path: string } | { kind: 'stageMany' | 'unstageMany' | 'discardMany', paths: string[] } | { kind: 'commit', message: string }
 export type RepositoryActionResult = 'ok' | 'stale' | 'identity' | 'in_progress' | 'policy' | 'cancelled' | 'failed' | 'denied' | 'unsaved'
 export interface RepositoryCommit {
   id: string

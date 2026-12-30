@@ -1,7 +1,6 @@
 import type { Commit } from './commitGraph'
 import type { RepositoryCommit } from './gitTypes'
 import type { ViewContext } from './lexora'
-import { createGitClient } from './gitClient'
 import { createFileIcons } from './fileIcons'
 import { fileRows } from './gitChangeRows'
 import { historyLog } from './historyLog'
@@ -57,7 +56,6 @@ export function render(context: ViewContext, root: HTMLElement) {
   const files = element('div', 'history-files')
   const stats = element('div', 'stats')
   const paths = element('div', 'paths')
-  const git = createGitClient(context.workspace)
   files.append(stats, paths)
   let en = context.environment.language === 'en-US'
   let selected: Commit | undefined
@@ -70,8 +68,8 @@ export function render(context: ViewContext, root: HTMLElement) {
   let revision = 0
   let iconsRevision = context.environment.fileIconRevision
   let preview = 0
-  const history = historyLog(context, git.history, select, () => ui.refresh())
-  const ui = panel(context, root, 'graph', git.history, (page, area, english) => {
+  const history = historyLog(context, cursor => ui.git.history(cursor), select, () => ui.refresh())
+  const ui = panel(context, root, 'graph', layout, git => git.history(), (page, area, english) => {
     en = english
     if (detail.parentNode !== area) {
       ui.actions.replaceChildren(history.search)
@@ -91,6 +89,10 @@ export function render(context: ViewContext, root: HTMLElement) {
       metadata(selected)
       renderFiles(data)
     }
+  }, () => {
+    history.reset()
+    host.dataset.page = 'log'
+    void select(undefined, false)
   })
   const host = ui.header.parentElement!
   const divider = separator(host, true, en ? 'History width' : '提交图宽度')
@@ -166,7 +168,7 @@ export function render(context: ViewContext, root: HTMLElement) {
     metadata(commit)
     paths.append(element('div', 'notice', en ? 'Loading…' : '正在加载…'))
     try {
-      const result = await git.commit(commit.id)
+      const result = await ui.git.commit(commit.id)
       if (request !== revision || context.signal.aborted)
         return
       data = result
@@ -251,6 +253,7 @@ export function render(context: ViewContext, root: HTMLElement) {
     const request = ++preview
     ui.error.textContent = ''
     try {
+      const git = ui.git
       const result = await git.commitDiff(id, path)
       if (request !== preview || !context.visible || context.signal.aborted)
         return
@@ -262,7 +265,7 @@ export function render(context: ViewContext, root: HTMLElement) {
       button.setAttribute('aria-current', 'true')
       const base = selected?.parents[0]?.slice(0, 7) ?? '∅'
       await context.workspace.previewDiff({
-        path, result,
+        path: git.path(path), result,
         backLabel: en ? 'Graph' : '返回提交图',
         description: `${base} → ${id.slice(0, 7)}`,
         share: Number(divider.getAttribute('aria-valuenow')) / 100,

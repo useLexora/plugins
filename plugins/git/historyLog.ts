@@ -252,5 +252,19 @@ export function historyLog(context: ViewContext, read: (cursor: { after: string,
   })
   resize.observe(log)
   context.signal.addEventListener('abort', () => resize.disconnect(), { once: true })
-  return { log, refs, search, jump, update, has: (id: string) => loaded.has(id), invalidate() { head = ''; generation++ } }
+  function invalidate() {
+    head = ''
+    generation++
+  }
+  function reset() {
+    invalidate()
+    query.value = ''
+    refs.replaceChildren()
+    loaded.clear()
+    rows = []
+    hasMore = loading = failed = false
+    content.replaceChildren()
+    footer.replaceChildren()
+  }
+  return { log, refs, search, jump, update, has: (id: string) => loaded.has(id), invalidate, reset }
 }

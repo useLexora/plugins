@@ -1,7 +1,7 @@
 import type { Diff, GitWorkspace } from './gitTypes'
 
 export const MAX_CHANGES = 500
-const base = ['--no-pager', '--no-optional-locks', '--literal-pathspecs', '--no-replace-objects', '--git-dir=.git', '--work-tree=.']
+const flags = ['--no-pager', '--no-optional-locks', '--literal-pathspecs', '--no-replace-objects', '--git-dir=.git', '--work-tree=.']
 const config = [
   '-c', 'core.fsmonitor=false',
   '-c', 'core.hooksPath=/dev/null',
@@ -48,10 +48,17 @@ export function renderDiff(before: Content, after: Content): Diff {
 
 type Write = { write: string[], stdin?: string }
 
-export function createGitCommand(workspace: GitWorkspace) {
+export function createGitCommand(workspace: GitWorkspace, root = '') {
+  if (root && !validPath(root))
+    throw new Error('invalid_request')
+  const base = root ? ['-C', root, ...flags] : flags
+  const path = (relative: string) => root ? `${root}/${relative}` : relative
+
   async function run(args: string[], options?: Write) {
     const env = { ...environment, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' }
-    const result = await workspace.run('git', [...base, ...config, ...args], { ...options, env })
+    const result = await workspace.run('git', [...base, ...config, ...args], {
+      ...options, env, ...(options && { write: options.write.map(path) }),
+    })
     if (result.code === -1)
       throw new Error('git_missing')
     if (result.code !== 0)
@@ -69,7 +76,7 @@ export function createGitCommand(workspace: GitWorkspace) {
   async function stat(paths: string[]) {
     if (!paths.length)
       return []
-    const entries = await workspace.stat(paths)
+    const entries = await workspace.stat(paths.map(path))
     if (entries.length !== paths.length)
       throw new Error('invalid_output')
     return entries
@@ -113,7 +120,7 @@ export function createGitCommand(workspace: GitWorkspace) {
     return result.stdout
   }
 
-  return { available, run, text, stat, blob, commitConfig, readText: (path: string) => workspace.readText(path) }
+  return { root, path, available, run, text, stat, blob, commitConfig, readText: (relative: string) => workspace.readText(path(relative)) }
 }
 
 export type GitCommand = ReturnType<typeof createGitCommand>

@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { isUtf8 } from 'node:buffer'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { createGitClient } from '../plugins/git/gitClient.ts'
+import { discoverRepositories } from '../plugins/git/gitRepositories.ts'
 
 const limit = 2 * 1024 * 1024
 
@@ -55,6 +56,12 @@ function repository(t, withIdentity = true) {
       const bytes = stdout.subarray(0, limit)
       return { code: status, stdout: bytes.toString(), stderr: stderr.toString(), binary: !isUtf8(bytes), truncated: stdout.length > limit }
     },
+    async listDirectories(parent, cursor) {
+      const dirs = readdirSync(file(parent), { withFileTypes: true }).filter(dir => dir.isDirectory()).map(dir => parent ? `${parent}/${dir.name}` : dir.name)
+      const start = cursor ? dirs.indexOf(cursor) + 1 : 0
+      const paths = dirs.slice(start, start + 4)
+      return { paths, nextCursor: start + 4 < dirs.length ? paths.at(-1) : null }
+    },
     async stat(paths) {
       return paths.map((path) => {
         const info = lstatSync(file(path), { bigint: true, throwIfNoEntry: false })
@@ -92,6 +99,64 @@ test('unborn, absent and unsupported repositories are distinct from a missing pr
   assert.equal(await client.diff('x', 'working'), 'clean')
   write('.git', 'gitdir: ../elsewhere\n')
   await assert.rejects(client.changes(), /unsupported_repository/)
+})
+
+test('discovers ten sibling repositories without invoking git and only scans deeper on request', async (t) => {
+  const { git, file, workspace } = repository(t)
+  rmSync(file('.git'), { recursive: true })
+  const siblings = Array.from({ length: 10 }, (_, i) => `project ${i}`)
+  for (const path of [...siblings, 'team/more', 'node_modules/dependency', 'project 1/nested'])
+    git('init', '-q', path)
+  const reader = { ...workspace, run: () => assert.fail('Discovery must not spawn programs') }
+  const first = await discoverRepositories(reader, false, () => true)
+  assert.deepEqual(first.roots, siblings)
+  assert.equal(first.limited, false)
+  assert.deepEqual((await discoverRepositories(reader, true, () => true)).roots, [...siblings, 'team/more'])
+  assert.equal(await discoverRepositories(reader, false, () => false), undefined)
+  git('init', '-q')
+  assert.deepEqual((await discoverRepositories(reader, false, () => true)).roots, ['', ...siblings])
+})
+
+test('same-named paths, writes, index restores, history and stale snapshots stay within the selected repository', async (t) => {
+  const { workspace, git, file, write, unsaved, writes } = repository(t)
+  const roots = ['team/one', 'team/two']
+  for (const root of roots) {
+    git('init', '-q', '--initial-branch=main', root)
+    const run = (...args) => git('-C', root, ...args)
+    run('config', 'user.name', 'Fixture')
+    run('config', 'user.email', 'fixture@example.invalid')
+    write(`${root}/common`, `${root}\n`)
+    write(`${root}/gone`, 'old\n')
+    run('add', 'common', 'gone')
+    run('commit', '-qm', root)
+    write(`${root}/common`, 'staged\n')
+    run('add', 'common')
+    write(`${root}/common`, 'current\n')
+    rmSync(file(`${root}/gone`))
+    write(`${root}/new`, 'untracked\n')
+  }
+  const [one, two] = roots.map(root => createGitClient(workspace, root))
+  const state = await one.changes()
+  assert.deepEqual(await one.diff('common', 'working'), { before: 'staged\n', after: 'current\n' })
+  const action = { kind: 'discardMany', paths: ['common', 'gone'] }
+  assert.equal(await two.apply(state, action), 'stale')
+  assert.equal(await one.apply(state, { ...action, paths: ['common', 'new'] }), 'denied')
+  unsaved.add('team/one/common')
+  assert.equal(await one.apply(state, action), 'unsaved')
+  unsaved.clear()
+  assert.equal(await one.apply(state, action), 'ok')
+  assert.deepEqual(writes, [['team/one/.git', 'team/one/common', 'team/one/gone']])
+  assert.equal(readFileSync(file('team/one/common'), 'utf8'), 'staged\n')
+  assert.equal(readFileSync(file('team/one/gone'), 'utf8'), 'old\n')
+  assert.equal(readFileSync(file('team/one/new'), 'utf8'), 'untracked\n')
+  assert.equal(readFileSync(file('team/two/common'), 'utf8'), 'current\n')
+  assert.equal(git('-C', roots[0], 'show', ':common'), 'staged\n')
+  assert.equal(await one.apply(await one.changes(), { kind: 'commit', message: 'only one' }), 'ok')
+  const head = (await one.history()).commits[0]
+  assert.equal(head.summary, 'only one')
+  assert.equal((await two.history()).commits[0].summary, 'team/two')
+  assert.deepEqual(await one.commitDiff(head.id, 'common'), { before: 'team/one\n', after: 'staged\n' })
+  assert.throws(() => createGitClient(workspace, '../outside'), /invalid_request/)
 })
 
 test('topological history paginates at 200 and rejects a moved or malformed anchor', async (t) => {
