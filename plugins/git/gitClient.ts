@@ -5,7 +5,8 @@ import { createGitHistory } from './gitHistory.ts'
 
 const statusArgs = ['status', '--porcelain=v2', '-z', '--no-renames', '--untracked-files=all', '--ignore-submodules=dirty']
 const operations = ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge', 'rebase-apply', 'sequencer'].map(name => `.git/${name}`)
-const hooks = ['pre-commit', 'prepare-commit-msg', 'commit-msg', 'post-commit', 'reference-transaction'].map(name => `.git/hooks/${name}`)
+const hooks = ['pre-commit', 'prepare-commit-msg', 'commit-msg', 'post-commit', 'post-index-change', 'reference-transaction']
+  .flatMap(name => [`.git/hooks/${name}`, `.git/hooks/${name}.exe`])
 
 type Change = Changes['changes'][number] & { headId: string, indexId: string }
 
@@ -81,24 +82,33 @@ async function diff(git: GitCommand, path: string, mode: 'index' | 'working'): P
   return renderDiff(await git.blob(change.indexId), await git.readText(path))
 }
 
-function identity(config: string) {
+function commitIdentity(config: string | null) {
+  if (!config)
+    return 'policy'
   const values = new Map<string, string>()
   for (const record of fields(config)) {
+    if (record.startsWith('hook.'))
+      return 'policy'
     const separator = record.indexOf('\n')
     if (separator === -1)
       values.set(record, '')
     else
-      values.set(record.slice(0, separator), record.slice(separator + 1).trim())
+      values.set(record.slice(0, separator), record.slice(separator + 1))
   }
   const sign = values.get('commit.gpgsign')
   const hookPath = values.get('core.hookspath')
-  if ((sign !== undefined && !/^(false|0|off|no)$/i.test(sign)) || (hookPath && hookPath !== '/dev/null'))
+  if ((sign !== undefined && !/^(false|0|off|no)$/i.test(sign)) || (hookPath !== undefined && hookPath !== '/dev/null'))
     return 'policy'
-  const name = values.get('user.name')
-  const email = values.get('user.email')
-  if (!name || !email || /[\r\n]/.test(name) || /[\r\n]/.test(email))
-    return 'identity'
-  return { name, email }
+  const args: string[] = []
+  for (const key of ['user.name', 'user.email', 'author.name', 'author.email', 'committer.name', 'committer.email']) {
+    const value = values.get(key)
+    if (value === undefined && !key.startsWith('user.'))
+      continue
+    if (!value?.trim() || /[\r\n]/.test(value))
+      return 'identity'
+    args.push('-c', `${key}=${value}`)
+  }
+  return args
 }
 
 async function commitIndex(git: GitCommand, state: Changes, message: string): Promise<RepositoryActionResult> {
@@ -114,14 +124,12 @@ async function commitIndex(git: GitCommand, state: Changes, message: string): Pr
   const stats = await git.stat(paths)
   if (stats.some((entry, i) => operations.includes(paths[i]!) && entry.kind !== 'missing'))
     return 'in_progress'
-  if (stats.some((entry, i) => entry.kind === 'other' || (hooks.includes(paths[i]!) && entry.kind === 'file' && entry.executable)))
+  if (stats.some((entry, i) => entry.kind === 'other' || (hooks.includes(paths[i]!) && entry.kind !== 'missing')))
     return 'policy'
-  const user = identity(await git.commitConfig())
-  if (typeof user === 'string')
-    return user
-  await git.text([
-    '-c', `user.name=${user.name}`, '-c', `user.email=${user.email}`, 'commit', '--quiet', '-m', message,
-  ], { write: ['.git'] })
+  const identity = commitIdentity(await git.commitConfig())
+  if (typeof identity === 'string')
+    return identity
+  await git.text([...identity, 'commit', '--quiet', '-m', message], { write: ['.git'] })
   return 'ok'
 }
 

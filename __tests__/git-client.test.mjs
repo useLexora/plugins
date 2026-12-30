@@ -22,7 +22,7 @@ function repository(t, withIdentity = true) {
   function exec(args, stdin, env = { GIT_CONFIG_NOSYSTEM: '1' }) {
     const result = spawnSync('git', args, {
       cwd,
-      env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, HOME: home, USERPROFILE: home, ...env },
+      env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, HOME: home, USERPROFILE: home, GIT_CONFIG_SYSTEM: join(home, 'system.gitconfig'), ...env },
       input: stdin,
       maxBuffer: limit * 2,
     })
@@ -264,6 +264,9 @@ test('commit respects identity, signing, hooks and in-progress policy before wri
   assert.equal(await commit('nul\0message'), 'denied')
   assert.equal(await commit('字'.repeat(6000)), 'denied')
   assert.equal(await commit(), 'identity')
+  write('../system.gitconfig', '[commit]\n  gpgsign = true\n')
+  assert.equal(await commit(), 'policy')
+  rmSync(file('../system.gitconfig'))
   git('config', '--global', 'user.name', 'Global Fixture')
   git('config', '--global', 'user.email', 'global@example.invalid')
   git('config', '--global', 'commit.gpgsign', 'true')
@@ -272,12 +275,16 @@ test('commit respects identity, signing, hooks and in-progress policy before wri
   git('config', 'core.hooksPath', 'hooks')
   assert.equal(await commit(), 'policy')
   git('config', '--unset', 'core.hooksPath')
+  write('.git/hooks/pre-commit', '#!/bin/sh\nexit 1\n')
+  assert.equal(await commit(), 'policy')
   if (process.platform !== 'win32') {
-    write('.git/hooks/pre-commit', '#!/bin/sh\nexit 1\n')
     chmodSync(file('.git/hooks/pre-commit'), 0o755)
     assert.equal(await commit(), 'policy')
-    rmSync(file('.git/hooks/pre-commit'))
   }
+  rmSync(file('.git/hooks/pre-commit'))
+  write('.git/hooks/commit-msg.exe', 'fixture')
+  assert.equal(await commit(), 'policy')
+  rmSync(file('.git/hooks/commit-msg.exe'))
   write('.git/CHERRY_PICK_HEAD', `${'0'.repeat(40)}\n`)
   assert.equal(await commit(), 'in_progress')
   rmSync(file('.git/CHERRY_PICK_HEAD'))
@@ -286,10 +293,67 @@ test('commit respects identity, signing, hooks and in-progress policy before wri
   assert.equal(git('log', '-1', '--format=%an <%ae>'), 'Global Fixture <global@example.invalid>\n')
 })
 
+test('gitdir includes select the effective identity and never silently bypass signing', async (t) => {
+  const { client, exec, git, write, writes } = repository(t, false)
+  write('a', 'text')
+  git('add', 'a')
+  git('config', '--global', 'user.name', 'Base')
+  git('config', '--global', 'user.email', 'base@example.invalid')
+  const dir = git('rev-parse', '--absolute-git-dir').trim()
+  git('config', '--global', `includeIf.gitdir:${dir}.path`, '~/work.inc')
+  git('config', '--global', `includeIf.gitdir:${dir}-other.path`, '~/other.inc')
+  write('../other.inc', '[commit]\n  gpgsign = true\n')
+  const work = '[user]\n  email = work@example.invalid\n'
+  write('../work.inc', `${work}[commit]\n  gpgsign = true\n`)
+  assert.equal(git('config', '--get', 'user.email').trim(), 'work@example.invalid')
+  assert.equal(git('config', '--bool', '--get', 'commit.gpgsign').trim(), 'true')
+  const snapshot = await client.changes()
+  const commit = () => client.apply(snapshot, { kind: 'commit', message: 'work' })
+  assert.equal(await commit(), 'policy')
+  write('../work.inc', '[broken\n')
+  assert.equal(await commit(), 'policy')
+  assert.deepEqual(writes, [])
+  write('../work.inc', work)
+  assert.equal(exec(['rev-parse', '--verify', '--quiet', 'HEAD']).status, 1)
+  assert.equal(await commit(), 'ok')
+  assert.equal(git('log', '-1', '--format=%ae %ce'), 'work@example.invalid work@example.invalid\n')
+})
+
+test('plain includes protect custom hooks and project identity without enabling filters', async (t) => {
+  const { apply, git, write, writes } = repository(t, false)
+  git('config', '--global', 'include.path', '~/profile.inc')
+  const profile = `[user]
+  name = Work
+  email = work@example.invalid
+[author]
+  email = author@example.invalid
+[committer]
+  name = Committer
+[filter "demo"]
+  clean = echo filtered
+  required = true
+`
+  write('../profile.inc', profile)
+  write('.gitattributes', 'a filter=demo\n')
+  write('a', 'original\n')
+  assert.equal(await apply({ kind: 'stage', path: 'a' }), 'ok')
+  assert.equal(git('show', ':a'), 'original\n')
+  const commit = () => apply({ kind: 'commit', message: 'work' })
+  for (const policy of ['[core]\n  hooksPath = hooks', '[hook "example"]\n  event = pre-commit\n  command = false', '[commit]\n  gpgsign']) {
+    write('../profile.inc', profile + policy + '\n')
+    assert.equal(await commit(), 'policy')
+  }
+  assert.deepEqual(writes, [['.git', 'a']])
+  write('../profile.inc', profile)
+  assert.equal(await commit(), 'ok')
+  assert.equal(git('log', '-1', '--format=%an <%ae> %cn <%ce>'), 'Work <author@example.invalid> Committer <work@example.invalid>\n')
+  assert.equal(git('show', 'HEAD:a'), 'original\n')
+})
+
 test('unsafe local configuration, external object stores and special files are not followed', async (t) => {
   const { client, git, write, file } = repository(t)
   const config = readFileSync(file('.git/config'))
-  for (const key of ['filter.demo.clean', 'include.path', 'includeIf.gitdir:elsewhere.path', 'core.worktree', 'extensions.worktreeConfig']) {
+  for (const key of ['filter.demo.clean', 'hook.demo.command', 'include.path', 'includeIf.gitdir:elsewhere.path', 'core.worktree', 'extensions.worktreeConfig']) {
     git('config', '--file', '.git/config', key, key === 'extensions.worktreeConfig' ? 'true' : 'elsewhere')
     await assert.rejects(client.changes(), /unsupported_repository/)
     write('.git/config', config)

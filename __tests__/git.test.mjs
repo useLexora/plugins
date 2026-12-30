@@ -1,7 +1,88 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createChangeOpener } from '../plugins/git/changes.ts'
 import { createCommitGraph } from '../plugins/git/commitGraph.ts'
 import { fileRows, gitChangeRows, selectionPaths } from '../plugins/git/gitChangeRows.ts'
+
+test('opening a change sends a fresh snapshot for the same key and preserves the other mode', async () => {
+  const delivered = []
+  const context = {
+    visible: true,
+    signal: new AbortController().signal,
+    onVisibilityChange() {},
+    workspace: {
+      async openDiff(item) {
+        delivered.push(item)
+        return true
+      },
+    },
+  }
+  let working = 'one'
+  const open = createChangeOpener(context, {
+    async diff(path, mode) {
+      return mode === 'index' ? 'binary' : { before: path, after: working }
+    },
+  })
+  assert.equal(await open('a', 'working', 'Changes'), true)
+  working = 'two'
+  assert.equal(await open('a', 'working', 'Changes'), true)
+  assert.equal(await open('a', 'index', 'Staged'), true)
+  assert.deepEqual(delivered, [
+    { key: 'working', path: 'a', label: 'Changes', result: { before: 'a', after: 'one' } },
+    { key: 'working', path: 'a', label: 'Changes', result: { before: 'a', after: 'two' } },
+    { key: 'index', path: 'a', label: 'Staged', result: 'binary' },
+  ])
+})
+
+test('a superseded, hidden or disposed change cannot open late or overwrite a newer selection', async () => {
+  const controller = new AbortController()
+  const delivered = []
+  const oldDiff = Promise.withResolvers()
+  const hiddenDiff = Promise.withResolvers()
+  const opening = Promise.withResolvers()
+  const started = Promise.withResolvers()
+  let visibility
+  const context = {
+    visible: true,
+    signal: controller.signal,
+    onVisibilityChange(listener) { visibility = listener },
+    workspace: {
+      async openFile(path) {
+        delivered.push(path)
+        return true
+      },
+      async openDiff(item) {
+        delivered.push(item.path)
+        started.resolve()
+        return opening.promise
+      },
+    },
+  }
+  const open = createChangeOpener(context, {
+    async diff(path) {
+      return path === 'old' ? oldDiff.promise : path === 'hidden' ? hiddenDiff.promise : 'clean'
+    },
+  })
+  const old = open('old', 'working', 'Changes')
+  const newer = open('new', 'index', 'Staged')
+  await started.promise
+  oldDiff.resolve('binary')
+  assert.equal(await old, undefined)
+  assert.equal(await open('file', 'preview', ''), true)
+  opening.resolve(false)
+  assert.equal(await newer, undefined)
+  const hidden = open('hidden', 'working', 'Changes')
+  context.visible = false
+  visibility(false)
+  context.visible = true
+  visibility(true)
+  hiddenDiff.resolve('binary')
+  assert.equal(await hidden, undefined)
+  const closing = open('closing', 'working', 'Changes')
+  controller.abort()
+  assert.equal(await closing, undefined)
+  assert.deepEqual(delivered, ['new', 'file'])
+})
 
 test('staged and working files have separate folders, counts and fold state in both layouts', () => {
   const files = [

@@ -1,9 +1,9 @@
 import type { Changes, RepositoryAction, RepositoryActionResult } from './gitTypes'
 import type { ViewContext } from './lexora'
-import { createGitClient } from './gitClient'
-import { createFileIcons } from './fileIcons'
-import { gitChangeRows, selectionPaths } from './gitChangeRows'
-import { action, element, fileLayout, icon, panel, pathButton } from './panel'
+import { createGitClient } from './gitClient.ts'
+import { createFileIcons } from './fileIcons.ts'
+import { gitChangeRows, selectionPaths } from './gitChangeRows.ts'
+import { action, element, fileLayout, icon, panel, pathButton } from './panel.ts'
 
 const height = 26
 const issues = {
@@ -11,7 +11,7 @@ const issues = {
   identity: ['请先配置 Git 用户名和邮箱。', 'Configure your Git user name and email first.'],
   stale: ['文件或暂存区已变化，请检查后重试。', 'The working tree or index changed. Review and retry.'],
   in_progress: ['请先在 Git 中完成当前合并或变基。', 'Finish the current Git operation first.'],
-  policy: ['此仓库需要使用本机 Git 完成提交。', 'Complete this commit in your local Git client.'],
+  policy: ['请在仓库所在环境中使用 Git 完成提交。', 'Complete this commit with Git in the repository environment.'],
   denied: ['此操作不可用，请刷新后重试。', 'Action unavailable. Refresh and try again.'],
   unsaved: ['该文件有未保存的编辑，请先保存。', 'Save your edits to this file first.'],
 } as const
@@ -52,9 +52,38 @@ async function confirmChange(context: ViewContext, snapshot: Changes, action: Re
   })
 }
 
+export function createChangeOpener(context: ViewContext, git: Pick<ReturnType<typeof createGitClient>, 'diff'>) {
+  let revision = 0
+  context.onVisibilityChange(() => { revision++ })
+  return async (path: string, mode: 'index' | 'working' | 'preview', label: string) => {
+    const request = ++revision
+    const current = () => request === revision && context.visible && !context.signal.aborted
+    if (!current())
+      return
+    try {
+      let opened: boolean
+      if (mode === 'preview') {
+        opened = await context.workspace.openFile(path)
+      }
+      else {
+        const result = await git.diff(path, mode)
+        if (!current())
+          return
+        opened = await context.workspace.openDiff({ key: mode, path, label, result })
+      }
+      if (current())
+        return opened
+    }
+    catch {
+      if (current())
+        return false
+    }
+  }
+}
+
 export function render(context: ViewContext, root: HTMLElement) {
   const git = createGitClient(context.workspace)
-  context.workspace.setDiffProvider(({ key, path }) => git.diff(path, key === 'index' ? 'index' : 'working'))
+  const openChange = createChangeOpener(context, git)
   const folded = new Set<string>()
   const list = element('div', 'changes')
   const layout = fileLayout(context, () => {
@@ -158,11 +187,11 @@ export function render(context: ViewContext, root: HTMLElement) {
           const label = item.status === 'D' ? (en ? 'Deleted' : '已删除')
             : item.status === '?' ? (en ? 'Untracked' : '未跟踪')
               : mode === 'index' ? (en ? 'Staged' : '已暂存') : (en ? 'Changes' : '更改')
-          const opened = mode === 'preview' ? context.workspace.openFile(path) : context.workspace.openDiff({ path, key: mode, label })
-          if (!await opened.catch(() => false)) {
+          const opened = await openChange(path, mode, label)
+          if (opened === false) {
             ui.error.textContent = en ? 'Could not open this file' : '无法打开该文件'
           }
-          else if (mode !== 'preview') {
+          else if (opened && mode !== 'preview') {
             selected = item.key
             content.querySelector('[aria-current=true]')?.setAttribute('aria-current', 'false')
             hit.setAttribute('aria-current', 'true')

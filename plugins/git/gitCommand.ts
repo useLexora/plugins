@@ -10,7 +10,6 @@ const config = [
   '-c', 'status.submoduleSummary=false',
 ]
 const environment = {
-  GIT_CONFIG_NOSYSTEM: '1',
   GIT_TERMINAL_PROMPT: '0',
   GIT_NO_LAZY_FETCH: '1',
   GIT_ALLOW_PROTOCOL: '',
@@ -50,9 +49,9 @@ export function renderDiff(before: Content, after: Content): Diff {
 type Write = { write: string[], stdin?: string }
 
 export function createGitCommand(workspace: GitWorkspace) {
-  async function run(args: string[], options?: Write, policy = false) {
-    const env = policy ? environment : { ...environment, GIT_CONFIG_GLOBAL: '/dev/null' }
-    const result = await workspace.run('git', [...base, ...(policy ? [] : config), ...args], { ...options, env })
+  async function run(args: string[], options?: Write) {
+    const env = { ...environment, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' }
+    const result = await workspace.run('git', [...base, ...config, ...args], { ...options, env })
     if (result.code === -1)
       throw new Error('git_missing')
     if (result.code !== 0)
@@ -60,8 +59,8 @@ export function createGitCommand(workspace: GitWorkspace) {
     return result
   }
 
-  async function text(args: string[], options?: Write, policy = false) {
-    const result = await run(args, options, policy)
+  async function text(args: string[], options?: Write) {
+    const result = await run(args, options)
     if (result.binary || result.truncated)
       throw new Error('invalid_output')
     return result.stdout
@@ -86,7 +85,7 @@ export function createGitCommand(workspace: GitWorkspace) {
     if (entries.some((entry, i) => entry.kind === 'other' || (external.includes(metadata[i]!) && entry.kind !== 'missing')))
       throw new Error('unsupported_repository')
     const keys = fields(await text(['config', '--local', '--no-includes', '--name-only', '--null', '--list']))
-    if (keys.some(key => /^(?:include\.|includeif\.|filter\.|extensions\.worktreeconfig$|core\.worktree$)/i.test(key)))
+    if (keys.some(key => /^(?:include\.|includeif\.|filter\.|hook\.|extensions\.worktreeconfig$|core\.worktree$)/i.test(key)))
       throw new Error('unsupported_repository')
     return true
   }
@@ -102,11 +101,16 @@ export function createGitCommand(workspace: GitWorkspace) {
     return result.binary ? 'binary' : { text: result.stdout }
   }
 
-  function commitConfig() {
-    return text([
-      'config', '--no-includes', '-z', '--get-regexp',
-      '^(user\\.(name|email)|commit\\.gpgsign|core\\.(hookspath|repositoryformatversion))$',
-    ], undefined, true)
+  async function commitConfig() {
+    const result = await workspace.run('git', [
+      ...base, 'config', '--includes', '-z', '--get-regexp',
+      '^((user|author|committer)\\.(name|email)|commit\\.gpgsign|core\\.(hookspath|repositoryformatversion)|hook\\..*)$',
+    ], { env: environment })
+    if (result.code === -1)
+      throw new Error('git_missing')
+    if (result.code !== 0 || result.binary || result.truncated || result.stderr)
+      return null
+    return result.stdout
   }
 
   return { available, run, text, stat, blob, commitConfig, readText: (path: string) => workspace.readText(path) }
