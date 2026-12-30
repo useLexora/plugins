@@ -1,7 +1,9 @@
 import type { ViewContext } from './lexora'
+import { createGitClient } from './gitClient.ts'
+import { discoverRepositories } from './gitRepositories.ts'
+import { repositoryPicker } from './repositoryPicker.ts'
 
 const icons = {
-  more: '<path stroke-width="3.2" d="M4.5 12h.02M12 12h.02M19.5 12h.02"/>',
   copy: '<rect x="8" y="7" width="12" height="14" rx="2.5"/><path d="M4 16V5a2 2 0 0 1 2-2h9"/>',
   back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
   search: '<circle cx="10" cy="10" r="7.25"/><path d="m15.5 15.5 6 6"/>',
@@ -36,7 +38,7 @@ export function element<K extends keyof HTMLElementTagNameMap>(tag: K, className
   return node
 }
 
-export function action(name: keyof typeof icons, label: string, run: () => void) {
+export function action(name: keyof typeof icons, label: string, run: (event: MouseEvent) => void) {
   const button = element('button', 'action')
   button.setAttribute('aria-label', label)
   button.append(icon(name))
@@ -47,6 +49,8 @@ export function action(name: keyof typeof icons, label: string, run: () => void)
 export function fileLayout(context: ViewContext, change: () => void) {
   const state = context.state
   let tree = !(state && typeof state === 'object' && 'tree' in state && state.tree === false)
+  let repository = state && typeof state === 'object' && 'repository' in state && typeof state.repository === 'string' ? state.repository : ''
+  const save = () => void context.setState({ tree, repository }).catch(() => {})
   const button = element('button', 'action layout-switch')
   function update() {
     const en = context.environment.language === 'en-US'
@@ -61,11 +65,19 @@ export function fileLayout(context: ViewContext, change: () => void) {
     tree = !tree
     update()
     change()
-    void context.setState({ tree })
+    save()
   }
   context.onEnvironmentChange(update)
   update()
-  return { button, get tree() { return tree } }
+  return {
+    button, get tree() { return tree }, get repository() { return repository },
+    remember(path: string) {
+      if (path !== repository) {
+        repository = path
+        save()
+      }
+    },
+  }
 }
 
 export function pathButton(className: string, depth: number) {
@@ -77,7 +89,12 @@ export function pathButton(className: string, depth: number) {
   return button
 }
 
-export function panel<T extends { branch: string }>(context: ViewContext, root: HTMLElement, view: 'graph' | 'changes', read: () => Promise<T | null>, draw: (value: T, area: HTMLElement, english: boolean) => void) {
+export function panel<T extends { branch: string }>(
+  context: ViewContext, root: HTMLElement, view: 'graph' | 'changes', layout: ReturnType<typeof fileLayout>,
+  read: (git: ReturnType<typeof createGitClient>) => Promise<T | null>,
+  draw: (value: T, area: HTMLElement, english: boolean) => void,
+  switched: (previous: string, next: string) => void,
+) {
   const style = document.createElement('link')
   style.rel = 'stylesheet'
   style.href = new URL('./style.css', import.meta.url).href
@@ -94,17 +111,51 @@ export function panel<T extends { branch: string }>(context: ViewContext, root: 
   const english = () => context.environment.language === 'en-US'
   let revision = 0
   let snapshot: { value?: T | null, status: string } | undefined
-  const refresh = action('refresh', '', subscribe)
-  header.append(icon('branch'), branch, actions, refresh)
-  host.append(header, error, notice, area)
+  let git = createGitClient(context.workspace)
+  let roots: string[] = []
+  let limited = false
+  let deep = layout.repository.includes('/')
+  const scan = () => {
+    deep = true
+    void subscribe(true)
+  }
+  const refresh = action('refresh', '', event => event.shiftKey ? scan() : void subscribe(true))
+  const picker = repositoryPicker(context, (path) => {
+    if (path !== git.root && roots.includes(path) && !picker.trigger.disabled) {
+      switchTo(path)
+      void subscribe()
+    }
+  }, scan)
+  const scanNotice = element('div', 'notice scan-notice')
+  header.append(picker.trigger, icon('branch'), branch, actions, refresh)
+  host.append(header, error, notice, scanNotice, area, picker.popup)
   root.append(style, host)
+
+  function switchTo(path: string) {
+    layout.remember(path)
+    if (path === git.root)
+      return
+    const previous = git.root
+    git = createGitClient(context.workspace, path)
+    switched(previous, path)
+    snapshot = undefined
+    paint()
+  }
 
   function paint() {
     const en = english()
-    const label = en ? 'Refresh' : '刷新'
-    refresh.setAttribute('aria-label', label)
+    picker.update(roots, git.root, en)
+    scanNotice.textContent = limited ? (en ? 'Some folders could not be scanned.' : '部分目录未能扫描。') : ''
+    refresh.setAttribute('aria-label', en ? 'Refresh' : '刷新')
+    if (roots.length === 1 && !deep)
+      refresh.setAttribute('aria-description', en ? 'Shift + click to scan deeper folders' : '按住 Shift 点击可查找更深层的仓库')
+    else
+      refresh.removeAttribute('aria-description')
     const value = snapshot?.value
     branch.textContent = value?.branch || 'Git'
+    if (git.root && roots.length === 1)
+      branch.textContent = `${git.root} · ${branch.textContent}`
+    branch.title = branch.textContent
     if (value) {
       notice.textContent = ''
       draw(value, area, en)
@@ -118,36 +169,55 @@ export function panel<T extends { branch: string }>(context: ViewContext, root: 
         notice.textContent = en ? 'Git not found. Install Git in this workspace environment or select a path for local folders in Settings.' : '未检测到 Git。请在工作区所在环境安装 Git；本机目录也可在设置中选择程序。'
       else if (snapshot?.status === 'unsupported_repository')
         notice.textContent = en ? 'This repository layout or configuration is not supported.' : '暂不支持该仓库的目录结构或配置。'
-      else if (snapshot?.status === 'ready')
-        notice.textContent = en ? 'No Git repository in this folder' : '该目录不是 Git 仓库'
+      else if (snapshot?.status === 'ready') {
+        notice.textContent = en ? 'No Git repositories found' : '未找到 Git 仓库'
+        const find = element('button', 'retry', en ? 'Scan deeper folders' : '查找更深层的仓库')
+        find.onclick = scan
+        notice.append(find)
+      }
       else if (snapshot)
         notice.textContent = en ? 'Repository unavailable' : '无法读取此仓库'
     }
   }
 
-  async function subscribe() {
+  async function subscribe(rescan = false): Promise<void> {
     const request = ++revision
-    if (!context.visible || context.signal.aborted)
+    const current = () => request === revision && !context.signal.aborted && context.visible
+    if (!current())
       return
     refresh.disabled = true
     let next: typeof snapshot
     try {
-      next = { status: 'ready', value: await read() }
+      if (rescan || !roots.length) {
+        const result = await discoverRepositories(context.workspace, deep, current)
+        if (!result || !current())
+          return
+        roots = result.roots
+        limited = result.limited
+        if (roots.length)
+          switchTo(roots.includes(layout.repository) ? layout.repository : roots[0]!)
+        else if (result.unsupported)
+          throw new Error('unsupported_repository')
+      }
+      const value = roots.length ? await read(git) : null
+      if (current() && !value && roots.length && !rescan)
+        return subscribe(true)
+      next = { status: 'ready', value }
     }
     catch (error) {
       next = { status: error instanceof Error ? error.message : 'failed' }
     }
-    if (request !== revision || context.signal.aborted || !context.visible)
+    if (!current())
       return
     refresh.disabled = false
     snapshot = next
     paint()
   }
 
-  context.workspace.onDidChange(subscribe)
-  context.onVisibilityChange(subscribe)
+  context.workspace.onDidChange(() => void subscribe())
+  context.onVisibilityChange(() => void subscribe())
   context.onEnvironmentChange(paint)
   paint()
-  subscribe()
-  return { actions, paint, notice, error, header, branch, refreshButton: refresh, refresh: subscribe }
+  void subscribe()
+  return { actions, paint, notice, error, header, branch, refreshButton: refresh, refresh: subscribe, picker: picker.trigger, get git() { return git } }
 }

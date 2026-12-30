@@ -57,7 +57,7 @@ async function status(git: GitCommand): Promise<Changes> {
   const rows = [...byPath.values()]
   const stats = await git.stat([...byPath.keys()])
   const changes = rows.filter((_, i) => stats[i]!.kind === 'file' || stats[i]!.kind === 'missing')
-  const stamp = JSON.stringify([stdout, truncated, stats.map(file => [file.kind, file.size, file.modified, file.executable])])
+  const stamp = JSON.stringify([git.root, stdout, truncated, stats.map(file => [file.kind, file.size, file.modified, file.executable])])
   return { branch, changes, limited: limited || changes.length !== rows.length, stamp }
 }
 
@@ -143,6 +143,7 @@ async function updateFiles(git: GitCommand, state: Changes, action: Exclude<Repo
       break
     case 'stageMany':
     case 'unstageMany':
+    case 'discardMany':
       if (state.limited || !Array.isArray(action.paths))
         return 'denied'
       paths = action.paths
@@ -158,7 +159,7 @@ async function updateFiles(git: GitCommand, state: Changes, action: Exclude<Repo
   for (const path of paths) {
     const row = rows.get(path)
     if (!row || (stage && (!row.working || row.working === 'U')) || (unstage && !row.index)
-      || (action.kind === 'discard' && row.working !== 'M' && row.working !== 'D'))
+      || (!stage && !unstage && row.working !== 'M' && row.working !== 'D'))
       return 'denied'
   }
   const args = stage ? ['add'] : unstage ? ['reset', '--quiet'] : ['restore', '--worktree']
@@ -170,8 +171,8 @@ async function updateFiles(git: GitCommand, state: Changes, action: Exclude<Repo
   return 'ok'
 }
 
-export function createGitClient(workspace: GitWorkspace) {
-  const git = createGitCommand(workspace)
+export function createGitClient(workspace: GitWorkspace, root = '') {
+  const git = createGitCommand(workspace, root)
   let writing = false
 
   async function changes(): Promise<Changes | null> {
@@ -200,5 +201,5 @@ export function createGitClient(workspace: GitWorkspace) {
     }
   }
 
-  return { changes, ...createGitHistory(git), diff: (path: string, mode: 'index' | 'working') => diff(git, path, mode), apply }
+  return { root, path: git.path, changes, ...createGitHistory(git), diff: (path: string, mode: 'index' | 'working') => diff(git, path, mode), apply }
 }

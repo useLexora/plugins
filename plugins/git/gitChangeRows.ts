@@ -26,6 +26,12 @@ export function selectionPaths(changes: readonly FileChange[], group: ChangeGrou
     .map(file => file.path)
 }
 
+export function discardPaths(changes: readonly FileChange[], folderPath: string) {
+  return changes
+    .filter(file => (file.working === 'M' || file.working === 'D') && (!folderPath || file.path.startsWith(folderPath + '/')))
+    .map(file => file.path)
+}
+
 export function fileRows<T extends { path: string }>(files: readonly T[], group: string, tree: boolean, folded: ReadonlySet<string>) {
   const rows: (Entry & ({ kind: 'folder' } | { kind: 'file', file: T }))[] = []
   const root: Folder<T> = { folders: new Map(), files: [] }

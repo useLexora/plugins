@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { createChangeOpener } from '../plugins/git/changes.ts'
 import { createCommitGraph } from '../plugins/git/commitGraph.ts'
-import { fileRows, gitChangeRows, selectionPaths } from '../plugins/git/gitChangeRows.ts'
+import { discardPaths, fileRows, gitChangeRows, selectionPaths } from '../plugins/git/gitChangeRows.ts'
 
 test('opening a change sends a fresh snapshot for the same key and preserves the other mode', async () => {
   const delivered = []
@@ -18,11 +18,13 @@ test('opening a change sends a fresh snapshot for the same key and preserves the
     },
   }
   let working = 'one'
-  const open = createChangeOpener(context, {
+  const git = {
+    path: path => path,
     async diff(path, mode) {
       return mode === 'index' ? 'binary' : { before: path, after: working }
     },
-  })
+  }
+  const open = createChangeOpener(context, () => git)
   assert.equal(await open('a', 'working', 'Changes'), true)
   working = 'two'
   assert.equal(await open('a', 'working', 'Changes'), true)
@@ -58,11 +60,13 @@ test('a superseded, hidden or disposed change cannot open late or overwrite a ne
       },
     },
   }
-  const open = createChangeOpener(context, {
+  const git = {
+    path: path => path,
     async diff(path) {
       return path === 'old' ? oldDiff.promise : path === 'hidden' ? hiddenDiff.promise : 'clean'
     },
-  })
+  }
+  const open = createChangeOpener(context, () => git)
   const old = open('old', 'working', 'Changes')
   const newer = open('new', 'index', 'Staged')
   await started.promise
@@ -82,6 +86,27 @@ test('a superseded, hidden or disposed change cannot open late or overwrite a ne
   controller.abort()
   assert.equal(await closing, undefined)
   assert.deepEqual(delivered, ['new', 'file'])
+})
+
+test('switching repositories ignores late diffs and keeps the full workspace-relative file path', async () => {
+  const diff = Promise.withResolvers()
+  let git = { path: path => 'a/' + path, diff: () => diff.promise }
+  const opened = []
+  const context = {
+    visible: true, signal: new AbortController().signal, onVisibilityChange() {},
+    workspace: {
+      async openFile(path) { opened.push(path); return true },
+      async openDiff({ path }) { opened.push(path); return true },
+    },
+  }
+  const open = createChangeOpener(context, () => git)
+  const pending = open('README', 'working', 'Changes')
+  git = { path: path => 'b/' + path, diff: async () => 'binary' }
+  await open('README', 'working', 'Changes')
+  await open('other', 'preview', '')
+  diff.resolve('binary')
+  assert.equal(await pending, undefined)
+  assert.deepEqual(opened, ['b/README', 'b/other'])
 })
 
 test('staged and working files have separate folders, counts and fold state in both layouts', () => {
@@ -105,6 +130,8 @@ test('batch scopes include folded descendants but not similarly named folders or
     { path: 'src/ui/four.ts', index: 'A', working: '' },
     { path: 'conflict', index: '', working: 'U' },
   ]
+  assert.deepEqual(discardPaths(files, 'src/ui'), ['src/ui/one.ts'])
+  assert.deepEqual(discardPaths(files, ''), ['src/ui/one.ts'])
   assert.deepEqual(selectionPaths(files, 'index', 'src/ui'), ['src/ui/one.ts', 'src/ui/four.ts'])
   assert.deepEqual(selectionPaths(files, 'working', 'src/ui'), ['src/ui/one.ts', 'src/ui/panels/two.ts'])
   assert.deepEqual(selectionPaths(files, 'working', ''), ['src/ui/one.ts', 'src/ui/panels/two.ts'])

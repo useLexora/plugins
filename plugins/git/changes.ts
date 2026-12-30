@@ -1,8 +1,8 @@
 import type { Changes, RepositoryAction, RepositoryActionResult } from './gitTypes'
 import type { ViewContext } from './lexora'
-import { createGitClient } from './gitClient.ts'
+import type { createGitClient } from './gitClient'
 import { createFileIcons } from './fileIcons.ts'
-import { gitChangeRows, selectionPaths } from './gitChangeRows.ts'
+import { discardPaths, gitChangeRows, selectionPaths } from './gitChangeRows.ts'
 import { action, element, fileLayout, icon, panel, pathButton } from './panel.ts'
 
 const height = 26
@@ -16,20 +16,23 @@ const issues = {
   unsaved: ['该文件有未保存的编辑，请先保存。', 'Save your edits to this file first.'],
 } as const
 
-async function confirmChange(context: ViewContext, snapshot: Changes, action: RepositoryAction, en: boolean) {
+async function confirmChange(context: ViewContext, snapshot: Changes, action: RepositoryAction, en: boolean, root: string) {
   const { confirm } = context.workspace
+  const prefix = root ? `${root}\n\n` : ''
   if (action.kind === 'commit') {
     const count = snapshot.changes.filter(file => file.index).length
     return confirm({
       title: en ? `Commit ${count} staged files to ${snapshot.branch}?` : `将 ${count} 个已暂存文件提交到 ${snapshot.branch}？`,
-      content: action.message,
+      content: prefix + action.message,
       accept: en ? 'Commit' : '提交',
     })
   }
-  if (action.kind === 'discard') {
+  if (action.kind === 'discard' || action.kind === 'discardMany') {
+    const paths = 'path' in action ? [action.path] : action.paths
+    const warning = en ? 'Restore from the index. This cannot be undone.' : '以下文件将恢复为暂存区中的版本。此操作无法撤销。'
     return confirm({
-      title: en ? 'Discard unstaged changes?' : '丢弃未暂存的更改？',
-      content: en ? `Restore ${action.path} from the index. This cannot be undone.` : `${action.path} 将恢复为暂存区中的版本。此操作无法撤销。`,
+      title: en ? `Discard unstaged changes to ${paths.length} ${paths.length === 1 ? 'file' : 'files'}?` : `丢弃 ${paths.length} 个文件的未暂存更改？`,
+      content: `${prefix}${warning}\n\n${paths.join('\n')}`,
       accept: en ? 'Discard Changes' : '丢弃更改',
       destructive: true,
     })
@@ -47,29 +50,30 @@ async function confirmChange(context: ViewContext, snapshot: Changes, action: Re
     : ''
   return confirm({
     title: en ? `${verb} ${paths.size} files?` : `${verb}这 ${paths.size} 个文件？`,
-    content: warning + action.paths.join('\n'),
+    content: prefix + warning + action.paths.join('\n'),
     accept: verb,
   })
 }
 
-export function createChangeOpener(context: ViewContext, git: Pick<ReturnType<typeof createGitClient>, 'diff'>) {
+export function createChangeOpener(context: ViewContext, active: () => Pick<ReturnType<typeof createGitClient>, 'diff' | 'path'>) {
   let revision = 0
   context.onVisibilityChange(() => { revision++ })
   return async (path: string, mode: 'index' | 'working' | 'preview', label: string) => {
     const request = ++revision
-    const current = () => request === revision && context.visible && !context.signal.aborted
+    const git = active()
+    const current = () => request === revision && git === active() && context.visible && !context.signal.aborted
     if (!current())
       return
     try {
       let opened: boolean
       if (mode === 'preview') {
-        opened = await context.workspace.openFile(path)
+        opened = await context.workspace.openFile(git.path(path))
       }
       else {
         const result = await git.diff(path, mode)
         if (!current())
           return
-        opened = await context.workspace.openDiff({ key: mode, path, label, result })
+        opened = await context.workspace.openDiff({ key: mode, path: git.path(path), label, result })
       }
       if (current())
         return opened
@@ -82,9 +86,10 @@ export function createChangeOpener(context: ViewContext, git: Pick<ReturnType<ty
 }
 
 export function render(context: ViewContext, root: HTMLElement) {
-  const git = createGitClient(context.workspace)
-  const openChange = createChangeOpener(context, git)
-  const folded = new Set<string>()
+  const openChange = createChangeOpener(context, () => ui.git)
+  const drafts = new Map<string, { message: string, folded: Set<string>, selected: string, top: number }>()
+  let folded = new Set<string>()
+  let restoreTop = 0
   const list = element('div', 'changes')
   const layout = fileLayout(context, () => {
     list.scrollTop = 0
@@ -96,6 +101,8 @@ export function render(context: ViewContext, root: HTMLElement) {
   const message = element('textarea', 'message')
   message.maxLength = 4096
   message.rows = 1
+  const mac = /Mac/.test(navigator.platform)
+  message.setAttribute('aria-keyshortcuts', mac ? 'Meta+Enter' : 'Control+Enter')
   const submit = element('button', 'submit')
   const submitLabel = element('span', 'submit-label')
   submit.append(icon('check'), submitLabel)
@@ -104,43 +111,47 @@ export function render(context: ViewContext, root: HTMLElement) {
   const icons = createFileIcons(context)
   let snapshot: Changes
   let selected = ''
-  const menu = element('div', 'file-menu')
-  menu.popover = 'auto'
-  root.append(menu)
   let en = false
   let busy = false
   let canCommit = false
   let start = -1
   let end = -1
 
+  function updatePlaceholder() {
+    const label = en ? 'Message' : '提交消息'
+    message.placeholder = list.clientWidth < 190 ? label : `${label} (${mac ? '⌘' : 'Ctrl'}+Enter)`
+  }
   function updateForm() {
     submit.disabled = busy || !canCommit || !message.value.trim()
     message.style.height = 'auto'
     message.style.height = Math.min(118, message.scrollHeight + 2) + 'px'
   }
   async function apply(action: RepositoryAction) {
-    if (busy)
+    if (busy || !list.isConnected)
       return
     busy = true
+    ui.picker.disabled = true
     ui.error.textContent = ''
     const reviewed = snapshot
-    const pending = confirmChange(context, reviewed, action, en).then(accepted =>
-      accepted && context.visible && !context.signal.aborted ? git.apply(reviewed, action) : 'cancelled' as const)
+    const git = ui.git
+    const pending = confirmChange(context, reviewed, action, en, git.root).then(accepted =>
+      accepted && git === ui.git && context.visible && !context.signal.aborted ? git.apply(reviewed, action) : 'cancelled' as const)
     form.setAttribute('aria-busy', 'true')
     list.setAttribute('aria-busy', 'true')
     updateForm()
     const result: RepositoryActionResult = await pending.catch(() => 'failed' as const)
     if (context.signal.aborted)
       return
-    if (result === 'ok' || result === 'stale')
+    ui.picker.disabled = false
+    if (git === ui.git && (result === 'ok' || result === 'stale'))
       void ui.refresh()
-    if (result === 'ok') {
+    if (result === 'ok' && git === ui.git) {
       if (action.kind === 'commit' && message.value.trim() === action.message) {
         message.value = ''
         canCommit = false
       }
     }
-    else if (result !== 'cancelled')
+    else if (git === ui.git && result !== 'cancelled' && result !== 'ok')
       ui.error.textContent = issues[result][en ? 1 : 0]
     busy = false
     form.removeAttribute('aria-busy')
@@ -163,13 +174,13 @@ export function render(context: ViewContext, root: HTMLElement) {
       return
     start = first
     end = last
-    menu.hidePopover()
     const body = document.createDocumentFragment()
     for (let i = first; i < last; i++) {
       const item = rows[i]!
       const row = element('div', 'row ' + item.kind)
       const hit = pathButton('hit', item.depth)
-      row.append(hit)
+      const tools = element('div', 'tools')
+      row.append(hit, tools)
       row.style.top = i * height + 'px'
       if (item.kind === 'file') {
         const path = item.path
@@ -198,34 +209,17 @@ export function render(context: ViewContext, root: HTMLElement) {
           }
         }
         hit.onclick = () => void open(item.group)
-        const tools = element('div', 'tools')
         if (!item.deleted)
           tools.append(action('open', en ? 'Open in new tab' : '新标签预览', () => void open('preview')))
-        if (item.group === 'working' && (item.status === 'M' || item.status === 'D')) {
-          const more = action('more', en ? 'More actions' : '更多操作', () => {
-            const discard = element('button', 'destructive', en ? 'Discard Changes…' : '丢弃更改…')
-            discard.prepend(icon('discard'))
-            discard.onclick = () => {
-              menu.hidePopover()
-              void apply({ kind: 'discard', path })
-            }
-            menu.replaceChildren(discard)
-            menu.showPopover()
-            const rect = more.getBoundingClientRect()
-            menu.style.left = Math.max(2, rect.right - menu.offsetWidth) + 'px'
-            menu.style.top = (rect.bottom + menu.offsetHeight < innerHeight ? rect.bottom : rect.top - menu.offsetHeight) + 'px'
-            discard.focus()
-          })
-          more.setAttribute('aria-haspopup', 'true')
-          tools.append(more)
-        }
+        if (item.group === 'working' && (item.status === 'M' || item.status === 'D'))
+          tools.append(action('discard', en ? 'Discard changes' : '丢弃更改', () => void apply({ kind: 'discard', path })))
+        if (item.group === 'index')
+          tools.append(action('unstage', en ? 'Unstage Changes' : '取消暂存', () => void apply({ kind: 'unstage', path })))
+        else if (item.status !== 'U')
+          tools.append(action('stage', en ? 'Stage Changes' : '暂存更改', () => void apply({ kind: 'stage', path })))
         const status = element('span', 'status', item.status)
         status.dataset.status = item.status
-        row.append(tools, status)
-        if (item.group === 'index')
-          row.append(action('unstage', en ? 'Unstage Changes' : '取消暂存', () => void apply({ kind: 'unstage', path })))
-        else if (item.status !== 'U')
-          row.append(action('stage', en ? 'Stage Changes' : '暂存更改', () => void apply({ kind: 'stage', path })))
+        row.append(status)
       }
       else {
         hit.setAttribute('aria-expanded', String(!folded.has(item.key)))
@@ -244,7 +238,15 @@ export function render(context: ViewContext, root: HTMLElement) {
           const label = item.kind === 'group'
             ? stage ? (en ? 'Stage all changes' : '暂存全部更改') : (en ? 'Unstage all changes' : '取消全部暂存')
             : (stage ? (en ? 'Stage folder' : '暂存目录') : (en ? 'Unstage folder' : '取消暂存目录')) + ' ' + item.path
-          row.append(action(stage ? 'stage' : 'unstage', label, () => void apply({ kind: stage ? 'stageMany' : 'unstageMany', paths })))
+          if (stage) {
+            const tracked = discardPaths(snapshot.changes, item.path)
+            const discardLabel = item.kind === 'group'
+              ? (en ? 'Discard all tracked changes' : '丢弃全部已跟踪更改')
+              : (en ? 'Discard changes in ' : '丢弃目录更改 ') + item.path
+            if (tracked.length)
+              tools.append(action('discard', discardLabel, () => void apply({ kind: 'discardMany', paths: tracked })))
+          }
+          tools.append(action(stage ? 'stage' : 'unstage', label, () => void apply({ kind: stage ? 'stageMany' : 'unstageMany', paths })))
         }
         hit.onclick = () => {
           if (!folded.delete(item.key))
@@ -261,12 +263,13 @@ export function render(context: ViewContext, root: HTMLElement) {
 
   const resize = new ResizeObserver(() => {
     drawRows()
+    updatePlaceholder()
     updateForm()
   })
   resize.observe(list)
   context.signal.addEventListener('abort', () => resize.disconnect(), { once: true })
   list.onscroll = drawRows
-  const ui = panel(context, root, 'changes', git.changes, (value, area, english) => {
+  const ui = panel(context, root, 'changes', layout, git => git.changes(), (value, area, english) => {
     icons.reset()
     en = english
     snapshot = value
@@ -274,18 +277,21 @@ export function render(context: ViewContext, root: HTMLElement) {
       ui.actions.replaceChildren(layout.button)
       area.replaceChildren(form, list)
     }
-    const key = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'
-    message.placeholder = en ? `Message (${key}+Enter)` : `提交消息 (${key}+Enter)`
+    updatePlaceholder()
     message.setAttribute('aria-label', en ? 'Commit message' : '提交消息')
     const staged = value.changes.filter(item => item.index).length
     submitLabel.textContent = staged
-      ? (en ? `Commit ${staged} staged ${staged === 1 ? 'file' : 'files'}` : `提交已暂存的 ${staged} 个文件`)
+      ? (en ? `Commit (${staged})` : `提交 (${staged})`)
       : (en ? 'Commit' : '提交')
     const conflicts = value.changes.some(item => item.working === 'U')
     canCommit = !value.limited && !conflicts && staged > 0
     updateForm()
     rows = gitChangeRows(value.changes, layout.tree, folded)
     content.style.height = rows.length * height + 'px'
+    if (restoreTop) {
+      list.scrollTop = restoreTop
+      restoreTop = 0
+    }
     start = -1
     drawRows()
     if (value.limited)
@@ -294,7 +300,15 @@ export function render(context: ViewContext, root: HTMLElement) {
       ui.notice.textContent = en ? 'No changes' : '没有更改'
     else if (conflicts)
       ui.notice.textContent = en ? 'Resolve conflicts before committing.' : '请先解决冲突。'
-    else if (!staged)
-      ui.notice.textContent = en ? 'Use + to stage files before committing.' : '点击文件右侧的 + 暂存后再提交。'
+  }, (previous, next) => {
+    drafts.set(previous, { message: message.value, folded, selected, top: list.scrollTop })
+    const draft = drafts.get(next)
+    folded = draft?.folded ?? new Set()
+    message.value = draft?.message ?? ''
+    selected = draft?.selected ?? ''
+    restoreTop = draft?.top ?? 0
+    list.scrollTop = 0
+    rows = []
+    content.replaceChildren()
   })
 }
