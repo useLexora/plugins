@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "p81281e4f21df42869b9a2679ce4b3b9f.feishu-webhook",
+  "name": "飞书群机器人 · Webhook",
+  "author": "",
+  "description": "为飞书自定义群机器人生成纯文本消息，检查 JSON 字节数。签名和投递由 Lexora 处理。非官方适配。",
+  "tags": [
+    "飞书",
+    "群机器人",
+    "Webhook"
+  ],
+  "localizations": {
+    "en-US": {
+      "name": "Feishu Group Bot · Webhook",
+      "description": "Formats plain text for Feishu custom group bots and checks the JSON byte size. Lexora signs and delivers the request. Unofficial adapter.",
+      "tags": [
+        "Feishu",
+        "Group bot",
+        "Webhook"
+      ]
+    }
+  },
+  "version": "1.0.0",
+  "apiVersion": 5,
+  "engines": {
+    "lexora": ">=0.28.0 <1.0.0"
+  },
+  "executionScope": "service",
+  "format": "source",
+  "entry": "channel.ts",
+  "permissions": {
+    "messageChannels": [
+      "feishu-webhook"
+    ]
+  },
+  "contributes": {
+    "messageChannels": [
+      {
+        "id": "feishu",
+        "name": "飞书 Feishu",
+        "protocol": "feishu-webhook"
+      }
+    ]
+  }
+}

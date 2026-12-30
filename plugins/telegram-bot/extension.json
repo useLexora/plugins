@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "paf83ac0748bd4293a31783d811a4d85a.telegram-bot",
+  "name": "Telegram 机器人 · 文本消息",
+  "author": "",
+  "description": "为 Telegram Bot API 的 sendMessage 生成纯文本，保留标点与换行，不启用 Markdown 或 HTML。聊天目标由 Lexora 指定。非官方适配。",
+  "tags": [
+    "Telegram",
+    "机器人",
+    "聊天 ID"
+  ],
+  "localizations": {
+    "en-US": {
+      "name": "Telegram Bot · Text Messages",
+      "description": "Formats plain text for Telegram Bot API sendMessage. Preserves punctuation and line breaks without enabling Markdown or HTML. Lexora selects the chat. Unofficial adapter.",
+      "tags": [
+        "Telegram",
+        "Bot",
+        "Chat ID"
+      ]
+    }
+  },
+  "version": "1.0.0",
+  "apiVersion": 5,
+  "engines": {
+    "lexora": ">=0.28.0 <1.0.0"
+  },
+  "executionScope": "service",
+  "format": "source",
+  "entry": "channel.ts",
+  "permissions": {
+    "messageChannels": [
+      "telegram-bot"
+    ]
+  },
+  "contributes": {
+    "messageChannels": [
+      {
+        "id": "telegram",
+        "name": "Telegram Bot",
+        "protocol": "telegram-bot"
+      }
+    ]
+  }
+}

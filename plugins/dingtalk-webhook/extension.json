@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "p99b872ee3f1a43b4be8328709ae447ee.dingtalk-webhook",
+  "name": "钉钉群机器人 · Webhook",
+  "author": "",
+  "description": "按钉钉群自定义机器人的文本格式封装消息，保留原有关键词，不添加提醒对象。加签和投递由 Lexora 处理。非官方适配。",
+  "tags": [
+    "钉钉",
+    "群机器人",
+    "Webhook"
+  ],
+  "localizations": {
+    "en-US": {
+      "name": "DingTalk Group Bot · Webhook",
+      "description": "Formats DingTalk text messages without changing keywords or adding mentions. Lexora handles signing and delivery. Unofficial adapter.",
+      "tags": [
+        "DingTalk",
+        "Group bot",
+        "Webhook"
+      ]
+    }
+  },
+  "version": "1.0.0",
+  "apiVersion": 5,
+  "engines": {
+    "lexora": ">=0.28.0 <1.0.0"
+  },
+  "executionScope": "service",
+  "format": "source",
+  "entry": "channel.ts",
+  "permissions": {
+    "messageChannels": [
+      "dingtalk-webhook"
+    ]
+  },
+  "contributes": {
+    "messageChannels": [
+      {
+        "id": "dingtalk",
+        "name": "钉钉 DingTalk",
+        "protocol": "dingtalk-webhook"
+      }
+    ]
+  }
+}

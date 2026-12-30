@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "p1b745b5c2e3b453c971b08b1842808d1.weixin-clawbot",
+  "name": "微信 ClawBot · 私聊",
+  "author": "",
+  "description": "将授权文本封装为单条微信 iLink 私聊消息。扫码、配对与会话管理由 Lexora 处理，不支持群发。非官方适配。",
+  "tags": [
+    "微信",
+    "ClawBot",
+    "iLink",
+    "私聊"
+  ],
+  "localizations": {
+    "en-US": {
+      "name": "WeChat ClawBot · Direct Messages",
+      "description": "Formats a single iLink text item for a private WeChat chat. Lexora handles QR sign-in, pairing and sessions. No group delivery. Unofficial adapter.",
+      "tags": [
+        "WeChat",
+        "ClawBot",
+        "iLink",
+        "Direct messages"
+      ]
+    }
+  },
+  "version": "1.0.0",
+  "apiVersion": 5,
+  "engines": {
+    "lexora": ">=0.28.0 <1.0.0"
+  },
+  "executionScope": "service",
+  "format": "source",
+  "entry": "channel.ts",
+  "permissions": {
+    "messageChannels": [
+      "weixin-ilink"
+    ]
+  },
+  "contributes": {
+    "messageChannels": [
+      {
+        "id": "weixin",
+        "name": "微信 WeChat ClawBot",
+        "protocol": "weixin-ilink"
+      }
+    ]
+  }
+}
