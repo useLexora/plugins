@@ -9,7 +9,7 @@
   "apiVersion": 5,
   "executionScope": "desktop",
   "engines": {
-    "lexora": ">0.27.1"
+    "lexora": ">=0.28.0"
   },
   "categories": [
     "开发工具"
